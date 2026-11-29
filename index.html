@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b2418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bean & Brew">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Bean &amp; Brew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a roaster's back-room notebook — confident, nerdy, warm, precise.
+   IDEA: a stack of brew cards and bag labels from a specialty roastery.
+   PICTURE: the working portal itself, under a roast-brown band with a dripping V60.
+   COLOUR and TYPE: deep roast brown band, white paper, crema gold support, cherry red accent; Big Shoulders Display (bag-label lettering) + Inter.
+   LAYOUT: band header with tabs, then one view at a time: card grids, label-style detail sheets, a log table. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100c);--ink:light-dark(#21150f,#f2ebe3);--mute:light-dark(#6f5d52,#b7a596);
+--card:light-dark(#f7f2ed,#211812);--line:light-dark(#e6dbd1,#3a2c23);
+--roast:#3b2418;--roast2:#2a1810;--crema:#d9a35b;--cherry:light-dark(#b8282f,#ff6b6f);--leaf:light-dark(#4f7a3a,#9bc47f);--warn:light-dark(#a86a00,#f0b54a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,56px);letter-spacing:.01em}h2{font-size:34px}h3{font-size:24px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--roast);color:#f6ede2;padding-bottom:0;padding-top:max(clamp(24px,4vw,56px),calc(env(safe-area-inset-top) + 12px))}
+main.band{padding-bottom:max(clamp(24px,4vw,56px),calc(env(safe-area-inset-bottom) + 24px))}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.hero p{margin:8px 0 0;color:#e3cdb6;max-width:60ch}
+.drip{width:120px;height:130px}
+.drip .drop{animation:fall 2.2s ease-in infinite}
+@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{transform:translateY(34px);opacity:1}100%{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.drip .drop{animation:none}}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:24px}
+nav a{flex:none;color:#f6ede2;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a:hover{background:#4c2f20}nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--roast);border-color:var(--roast);color:#fff}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px}
+:focus-visible{outline:3px solid var(--crema);outline-offset:2px}
+.btn{border:0;background:var(--cherry);color:#fff;border-radius:10px;padding:11px 18px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:8px 12px;min-height:40px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+button.card{text-align:left;font:inherit;color:inherit;cursor:pointer}
+button.card:hover{border-color:var(--crema)}
+.glyph{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;color:var(--crema)}
+.meta{color:var(--mute);font-size:14px}
+.badge{display:inline-block;background:var(--crema);color:#2a1810;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.stats span{white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.p3{background:var(--leaf);color:#fff}.p2{background:var(--crema);color:#2a1810}.p1{background:var(--line);color:var(--ink)}
+.rest{color:#fff}.rest.r0{background:var(--warn)}.rest.r1{background:var(--leaf)}.rest.r2{background:var(--crema);color:#2a1810}.rest.r3{background:var(--mute)}
+.meter{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.meter i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.meter b{display:block;height:100%;background:var(--roast)}
+:root[data-theme=dark] .meter b{background:var(--crema)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .meter b{background:var(--crema)}}
+.notes{display:flex;flex-wrap:wrap;gap:6px}.notes span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}
+.left{height:8px;border-radius:4px;background:var(--line)}.left b{display:block;height:100%;border-radius:4px;background:var(--cherry)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+.num{text-align:right;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border-radius:12px;padding:14px}.kpi b{display:block;font:800 34px "Big Shoulders Display",sans-serif}
+.over{position:fixed;inset:0;background:rgba(20,10,5,.6);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
+.over.on{display:flex}
+.sheet{background:var(--bg);border-radius:16px;max-width:760px;width:100%;padding:clamp(18px,3vw,32px);position:relative;border-top:10px solid var(--roast)}
+.x{position:absolute;top:10px;right:10px}
+.steps{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:10px 12px;border-radius:10px;background:var(--card);align-items:baseline}
+.steps li.now{outline:2px solid var(--cherry);background:light-dark(#fdecea,#3a1a19)}
+.steps li.done{opacity:.55}
+.steps time{font:800 22px "Big Shoulders Display",sans-serif}
+.clock{font:800 clamp(56px,10vw,80px) "Big Shoulders Display",sans-serif;line-height:1}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}.form .full{grid-column:1/-1}
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.drip{display:none}}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.result{font:800 clamp(48px,8vw,72px) "Big Shoulders Display",sans-serif;line-height:1;color:var(--cherry)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band top"><div class="wrap">
+  <div class="hero">
+    <div><h1>Bean &amp; Brew</h1>
+    <p>Championship recipes, recipes from well-known coffee experts, origin and roast profiles, and your own bean pantry and brew log, all in one place.</p></div>
+    <svg class="drip" viewBox="0 0 120 130" aria-hidden="true">
+      <path d="M18 18h84l-28 44H46z" fill="#d9a35b"/><path d="M18 18h84l-6 9H24z" fill="#f1c88b"/>
+      <rect x="50" y="62" width="20" height="6" fill="#b5803f"/>
+      <circle class="drop" cx="60" cy="74" r="3" fill="#f1c88b"/>
+      <path d="M30 96h60l-6 30H36z" fill="#f6ede2" opacity=".9"/><path d="M34 104h52l-4 20H38z" fill="#6b3a22"/>
+    </svg>
+  </div>
+  <nav id="nav">
+    <a href="#recipes">Recipes</a><a href="#origins">Bean profiles</a><a href="#match">Bean matcher</a><a href="#pantry">My beans</a><a href="#log">Brew log</a><a href="#tools">Tools</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section id="v-recipes" class="view">
+    <div class="bar" id="mchips"></div>
+    <div class="bar"><input id="q" type="search" placeholder="Search recipes, people, awards" style="max-width:360px" aria-label="Search recipes">
+      <button class="chip" id="awardOnly" aria-pressed="false">Award winners only</button></div>
+    <div class="grid" id="rgrid"></div>
+  </section>
+
+  <section id="v-origins" class="view">
+    <div class="bar" id="ochips"></div>
+    <div class="grid" id="ogrid"></div>
+    <h2 style="margin:40px 0 14px">Processing, decoded</h2>
+    <div class="grid" id="pgrid"></div>
+    <h2 style="margin:40px 0 14px">Roast levels</h2>
+    <div class="grid" id="roastgrid"></div>
+  </section>
+
+  <section id="v-match" class="view">
+    <h2 style="margin-bottom:12px">Which beans for which brewer</h2>
+    <p class="meta" style="margin-top:0">Pick a brewer to see the roast, processing and origins that suit it best, and which bags in your pantry are a match.</p>
+    <div class="bar" id="matchchips"></div>
+    <div class="two"><div id="matchout"></div><div id="matchpantry"></div></div>
+    <h3 style="margin:36px 0 10px">Roast fit at a glance</h3>
+    <div class="scroll"><table id="matrix"></table></div>
+  </section>
+
+  <section id="v-pantry" class="view">
+    <div class="bar" style="justify-content:space-between"><h2>My beans</h2><button class="btn" id="addBean">Add a bag</button></div>
+    <div class="kpis" id="pkpis"></div>
+    <div class="grid" id="bgrid"></div>
+  </section>
+
+  <section id="v-log" class="view">
+    <div class="bar" style="justify-content:space-between"><h2>Brew log</h2><button class="btn" id="addBrew">Log a brew</button></div>
+    <div class="kpis" id="lkpis"></div>
+    <div id="ltable"></div>
+  </section>
+
+  <section id="v-tools" class="view">
+    <div class="two">
+      <div class="card"><h3>Ratio calculator</h3>
+        <div class="form">
+          <label>Coffee (g)<input id="cDose" type="number" min="1" step="0.5" value="18"></label>
+          <label>Ratio 1:<input id="cRatio" type="number" min="1" step="0.1" value="16"></label>
+        </div>
+        <div class="bar" id="ratioPresets" style="margin:4px 0 0"></div>
+        <div><div class="result" id="cOut">288 g</div><div class="meta" id="cNote"></div></div>
+      </div>
+      <div class="card"><h3>Dial-in doctor</h3><p class="meta" style="margin:0">How does the cup taste? Choose what you notice.</p>
+        <div class="bar" id="docChips" style="margin:0"></div><div id="docOut"></div></div>
+    </div>
+    <h3 style="margin:36px 0 10px">Grind and temperature guide</h3>
+    <div class="scroll"><table class="stack" id="grindTable"></table></div>
+    <p class="small">Grind ranges are approximate particle sizes; every grinder's clicks differ, so use them as a starting point and adjust by taste.</p>
+    <div class="card" style="margin-top:28px"><h3>Backup and restore</h3>
+      <p class="meta" style="margin:0">Your beans and brews are stored only on this device. Export a backup now and then, and save it to iCloud Drive or Files. Use Import to restore it on a new phone, or to move in data from the Claude version.</p>
+      <div class="bar" style="margin:0"><button class="btn" id="exp">Export backup</button><label class="btn ghost" for="imp" style="display:inline-flex;align-items:center">Import backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>
+      <div class="meta" id="bkInfo"></div>
+    </div>
+  </section>
+  <p class="small" id="status" style="margin-top:32px"></p>
+</div></main>
+
+<div class="over" id="over"><div class="sheet" role="dialog" aria-modal="true"><button class="btn ghost small x" id="closeX">Close</button><div id="mbody"></div></div></div>
+
+<script type="application/json" id="userdata">{"beans":[{"id":"s1","sample":true,"name":"Ethiopia Guji Natural","roaster":"Sample roaster","origin":"Ethiopia","process":"Natural","roast":"Light","roastDate":"2026-11-12","size":250,"left":190,"notes":"Blueberry, strawberry jam, cacao nib","rating":5},{"id":"s2","sample":true,"name":"Brazil Cerrado","roaster":"Sample roaster","origin":"Brazil","process":"Natural","roast":"Medium-dark","roastDate":"2026-11-05","size":340,"left":124,"notes":"Milk chocolate, roasted peanut, low acidity","rating":4}],"brews":[{"id":"b1","sample":true,"date":"2026-11-24","bean":"s1","recipe":"hoffmann-v60","method":"V60","dose":15,"water":250,"grind":"Medium-fine","time":"3:25","rating":5,"notes":"Juicy, very clean. Keep this grind."},{"id":"b2","sample":true,"date":"2026-11-25","bean":"s2","recipe":"classic-espresso","method":"Espresso","dose":18,"water":38,"grind":"Fine","time":"0:29","rating":4,"notes":"A bit heavy. Try 1:2.2."}],"saved":1}</script>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const today = () => new Date().toLocaleDateString('en-CA');
+const LS = 'bean-brew-v1';
+
+const METHODS = ['V60', 'Espresso', 'AeroPress', 'French press', 'Chemex', 'Moka pot', 'Clever', 'Iced & cold'];
+const G = {
+  'V60': '<path d="M7 9h26l-9 16h-8z"/><path d="M12 31h16"/><path d="M20 25v6"/>',
+  'Espresso': '<path d="M9 15h19v7a9.5 9.5 0 0 1-19 0z"/><path d="M28 17h3a3.5 3.5 0 0 1 0 7h-3"/><path d="M7 35h25"/>',
+  'AeroPress': '<rect x="13" y="7" width="14" height="23" rx="2"/><path d="M9 30h22M17 7V3h6v4"/>',
+  'French press': '<rect x="10" y="10" width="17" height="23" rx="2"/><path d="M18.5 3v19M13 22h11M27 14h4v13h-4"/>',
+  'Chemex': '<path d="M11 4h18l-7 14 7 17H11l7-17z"/><path d="M15 17h10"/>',
+  'Moka pot': '<path d="M11 21h18l-3 13H14zM14 21l2-13h8l2 13"/><path d="M24 11h6"/>',
+  'Clever': '<path d="M8 7h24l-5 18H13z"/><path d="M11 29h18v5H11z"/>',
+  'Iced & cold': '<path d="M10 7h20l-2 27H12z"/><rect x="14" y="15" width="6" height="6"/><rect x="21" y="22" width="5" height="5"/>'
+};
+const glyph = m => '<svg class="glyph" viewBox="0 0 40 40" aria-hidden="true">' + (G[m] || G.V60) + '</svg>';
+
+/* Recipes: t = seconds, to = cumulative grams of water (or espresso yield) at that step */
+const R = [
+ {id:'hoffmann-v60', m:'V60', name:'The Ultimate V60', by:'James Hoffmann', award:null, dose:15, water:250, temp:'96–100°C', grind:'Medium-fine', time:'~3:30',
+  beans:'Light-roast washed Ethiopia, Kenya or Rwanda', note:'Hoffmann’s widely used single-cup V60 technique. If drawdown runs past 4:00, grind coarser; if it is finished before 3:00, grind finer.',
+  steps:[{t:0,to:30,x:'Bloom: pour about twice the dose in water, then swirl the cone until every ground is wet.'},{t:45,to:150,x:'Pour steadily to 60% of the total in about 30 seconds.'},{t:75,to:250,x:'Pour a little slower to the full weight, finishing around 1:45.'},{t:105,x:'Stir once each way to knock grounds off the wall, then give a gentle swirl to flatten the bed.'},{t:210,x:'Drawdown finishes around 3:30. Look for a flat bed.'}]},
+ {id:'kasuya-46', m:'V60', name:'The 4:6 Method', by:'Tetsu Kasuya', award:'2016 World Brewers Cup champion', dose:20, water:300, temp:'92°C', grind:'Coarse', time:'3:30',
+  beans:'Any washed single origin; very forgiving', note:'The first 40% of water (two pours) controls sweetness and acidity: a smaller first pour gives a sweeter cup, a larger one gives a brighter cup. The last 60% controls strength: more pours give a stronger cup.',
+  steps:[{t:0,to:60,x:'Pour 1. Let it drain.'},{t:45,to:120,x:'Pour 2. This finishes the sweetness and acidity phase.'},{t:90,to:180,x:'Pour 3. The strength phase begins.'},{t:135,to:240,x:'Pour 4.'},{t:180,to:300,x:'Pour 5.'},{t:210,x:'Remove the dripper at 3:30, even if water remains.'}]},
+ {id:'hoffmann-aero', m:'AeroPress', name:'The Ultimate AeroPress', by:'James Hoffmann', award:null, dose:11, water:200, temp:'Just off the boil', grind:'Fine-medium', time:'~3:00',
+  beans:'Anything; shines with medium roasts', note:'Standard (not inverted) orientation. Putting the plunger in early creates a vacuum that stops the coffee dripping through.',
+  steps:[{t:0,to:200,x:'Add all the water quickly, then insert the plunger about 1 cm to stop dripping.'},{t:120,x:'Holding the brewer and plunger together, swirl gently.'},{t:150,x:'Press gently, taking about 30 seconds. Stop when you hear the hiss.'},{t:180,x:'Done. Dilute to taste if it is too strong.'}]},
+ {id:'stanica-2024', m:'AeroPress', name:'Inverted bloom and dilute', by:'George Stanica (Romania)', award:'2024 World AeroPress Championship, 1st place', dose:18, water:100, temp:'96°C', grind:'Medium-coarse (~870 µm)', time:'~2:20 + dilution',
+  beans:'Washed Ethiopia (competed with a Guji, Arsosala)', note:'Original setup: one Aesir filter, rinsed; Comandante C40 Mk4 with Red Clix at 58 clicks; water around 85–90 ppm. He says it was tailored to that coffee, so adjust to taste. The final cup is about 150–165 g.',
+  steps:[{t:0,to:50,x:'Inverted, plunger at the 4 mark. Pour 50 g in 5–6 seconds, then let it bloom.'},{t:35,to:100,x:'Pour another 50 g in 5–6 seconds, then stir north–south–east–west for 10 seconds.'},{t:80,x:'Cap with a rinsed filter and gently push out the air over about 10 seconds.'},{t:95,x:'Swirl, flip onto the server and press gently for 30–40 seconds, to about 76–79 g in the cup.'},{t:135,x:'Dilute with hot water to 130–135 g total, then add 20–30 g of room-temperature soft water.'}]},
+ {id:'nemopop-2025', m:'AeroPress', name:'Sifted bypass brew', by:'Nemo Pop (Australia)', award:'2025 World AeroPress Championship, 1st place', dose:18, water:100, temp:'84°C', grind:'Medium, sifted at 200 µm', time:'~1:10',
+  beans:'Bright, delicate light roasts', note:'Original setup: Flow Control cap with two paper filters; Comandante Trailmaster with Tigershark burrs at 31 clicks; 125 ppm water. Put 70 g of 50°C bypass water in the carafe first, for about 170 g total.',
+  steps:[{t:0,x:'Put 70 g of 50°C water in the carafe. Grind slowly, blow off the chaff, sift out fines under 200 µm. Stand the AeroPress upright on the carafe.'},{t:0,to:100,x:'Pour 100 g of 84°C water and wet every ground.'},{t:25,x:'Stir north–south, then west–east.'},{t:50,x:'Press gently for about 20 seconds.'},{t:70,x:'Serve.'}]},
+ {id:'hoffmann-fp', m:'French press', name:'The Ultimate French Press', by:'James Hoffmann', award:null, dose:30, water:500, temp:'Just off the boil', grind:'Medium (finer than you think)', time:'~9:00',
+  beans:'Medium to dark: Brazil, Guatemala, Sumatra', note:'Patience is the trick. Letting the fines settle gives a much cleaner cup without any extra filtering.',
+  steps:[{t:0,to:500,x:'Add the coffee, then pour in all the water. Do not stir.'},{t:240,x:'Stir the crust and let the grounds sink. Scoop off the foam and any floating bits.'},{t:300,x:'Wait 5–8 more minutes while the fines settle.'},{t:540,x:'Press the plunger just to the surface (not down), then pour slowly through the mesh.'}]},
+ {id:'chemex-house', m:'Chemex', name:'Clean and sweet Chemex', by:'Bean & Brew house method', award:null, dose:30, water:500, temp:'94–96°C', grind:'Medium-coarse', time:'4:00–4:30',
+  beans:'Washed Central America, Colombia, Panama Geisha', note:'The thick bonded filter removes most oils, so you get a tea-like clarity. Rinse the filter well; the triple-fold side goes toward the spout.',
+  steps:[{t:0,to:60,x:'Bloom with 60 g, then swirl.'},{t:45,to:250,x:'Pour in slow spirals to 250 g.'},{t:90,to:500,x:'Pour to 500 g by about 2:30, keeping the slurry level steady.'},{t:150,x:'Give it a gentle swirl and let it draw down.'},{t:255,x:'Drawdown finishes around 4:00–4:30. Lift the filter out.'}]},
+ {id:'hoffmann-moka', m:'Moka pot', name:'The Better Moka Pot', by:'James Hoffmann', award:null, dose:17, water:170, temp:'Pre-boiled water in the base', grind:'A bit coarser than espresso', time:'~3–4 min',
+  beans:'Medium-dark: Brazil, Colombia, Italian-style blends', note:'The dose depends on your pot’s basket: fill it level and do not tamp. Times are approximate because stoves vary.',
+  steps:[{t:0,to:170,x:'Fill the base with just-boiled water to just below the valve.'},{t:0,x:'Fill the basket level, wipe the rim, and screw it together using a towel.'},{t:30,x:'Medium heat with the lid open.'},{t:120,x:'When coffee flows like honey, turn the heat down.'},{t:180,x:'When it turns pale and sputters, take it off and cool the base under the cold tap.'}]},
+ {id:'clever-waterfirst', m:'Clever', name:'Water-first Clever', by:'Technique popularized by James Hoffmann', award:null, dose:20, water:320, temp:'Just off the boil', grind:'Medium', time:'~3:30',
+  beans:'Anything; very good with natural process coffees', note:'Adding water before coffee stops the paper clogging, so it drains faster and more evenly.',
+  steps:[{t:0,to:320,x:'Pour the water into the Clever first, then add the coffee and stir gently to wet it all. Put the lid on.'},{t:120,x:'Stir gently to sink the crust.'},{t:150,x:'Set it on your cup or server and let it drain, about one minute.'},{t:210,x:'Done.'}]},
+ {id:'classic-espresso', m:'Espresso', name:'Modern 1:2 espresso', by:'Specialty standard', award:null, unit:'yield', dose:18, water:36, temp:'93°C', grind:'Fine', time:'25–30 s',
+  beans:'Medium roasts, Brazil and Colombia blends, natural Ethiopias', note:'Change only one variable at a time. If it tastes sour, grind finer or pull a longer ratio. If it tastes bitter or harsh, grind coarser or pull a shorter ratio.',
+  steps:[{t:0,x:'Weigh 18 g, distribute evenly, tamp level.'},{t:0,x:'Start the shot. First drops should appear around 6–8 seconds.'},{t:27,to:36,x:'Stop at 36 g in the cup.'}]},
+ {id:'turbo-shot', m:'Espresso', name:'Turbo shot', by:'From Cameron, Hendon et al. (2020, Matter), popularized by Barista Hustle', award:null, unit:'yield', dose:18, water:54, temp:'93–94°C', grind:'Much coarser than usual', time:'12–18 s',
+  beans:'Light to medium roasts', note:'The research found that a coarser grind with lower pressure (about 6 bar) gives more consistent shots. Expect a lighter-bodied, very sweet shot.',
+  steps:[{t:0,x:'Coarse grind, 18 g, and about 6 bar of pressure if your machine allows it.'},{t:15,to:54,x:'Stop around 54 g (1:3) at 12–18 seconds.'}]},
+ {id:'rao-allonge', m:'Espresso', name:'Allongé', by:'Scott Rao', award:null, unit:'yield', dose:18, water:72, temp:'94–96°C', grind:'Coarser than espresso', time:'~30–35 s',
+  beans:'Very light, floral roasts that taste sharp as normal espresso', note:'A long, fast shot (about 1:4 to 1:5) that tastes like a concentrated filter coffee. Good for light Kenyas and Ethiopias.',
+  steps:[{t:0,x:'Prepare the puck as normal, with a coarser grind.'},{t:32,to:72,x:'Stop around 72 g in the cup.'}]},
+ {id:'hoffmann-iced', m:'Iced & cold', name:'Japanese-style iced pour-over', by:'Based on James Hoffmann’s approach', award:null, dose:32, water:300, temp:'Just off the boil', grind:'Medium-fine', time:'~3:30',
+  beans:'Fruity naturals and Kenyas: big, bright flavors', note:'Put 200 g of ice in the server first. Brew strong onto it; the melting ice dilutes the coffee to normal strength, and the flash chilling keeps the aromatics.',
+  steps:[{t:0,x:'Put 200 g of ice in the server under the dripper.'},{t:0,to:64,x:'Bloom with about twice the dose, then swirl.'},{t:45,to:300,x:'Pour steadily to 300 g of hot water.'},{t:90,x:'Swirl and let it draw down.'},{t:210,x:'Swirl the server until the ice is mostly melted, then serve over fresh ice.'}]},
+ {id:'cold-brew', m:'Iced & cold', name:'Cold brew concentrate', by:'Bean & Brew house method', award:null, dose:100, water:800, temp:'Cold, in the fridge', grind:'Coarse', time:'14–18 h',
+  beans:'Brazil, Sumatra, chocolatey medium-dark roasts', note:'Makes a 1:8 concentrate. Dilute about 1:1 with water or milk. Keeps for about a week in the fridge.',
+  steps:[{t:0,to:800,x:'Combine the coffee and cold water, then stir until everything is wet.'},{t:60,x:'Cover and refrigerate for 14–18 hours.'},{t:120,x:'Filter through paper or cloth, then dilute to taste.'}]}
+];
+
+const ORIGINS = [
+ {n:'Ethiopia Yirgacheffe', proc:'Washed', notes:['Jasmine','Bergamot','Lemon','Peach'], p:[5,4,2,4,5,1], roast:'Light', methods:['V60','Chemex','AeroPress','Iced & cold'], why:'This is the classic floral, tea-like cup. Heirloom varieties grown at very high altitude give it its sparkle.'},
+ {n:'Ethiopia Guji Natural', proc:'Natural', notes:['Blueberry','Strawberry jam','Red wine'], p:[4,5,3,5,3,2], roast:'Light', methods:['V60','AeroPress','Clever','Espresso','Iced & cold'], why:'Drying the coffee in whole cherries gives it big fruit and sweetness. Delicious brewed over ice.'},
+ {n:'Kenya AA', proc:'Washed', notes:['Blackcurrant','Grapefruit','Tomato'], p:[5,3,3,5,2,1], roast:'Light', methods:['V60','AeroPress','Iced & cold','Espresso'], why:'SL28 and SL34 varieties give it a juicy, almost savory acidity. Use hot water and a medium-fine grind.'},
+ {n:'Colombia Huila', proc:'Washed', notes:['Red apple','Caramel','Orange'], p:[3,4,3,3,2,3], roast:'Medium-light', methods:['V60','Espresso','AeroPress','Clever','Chemex'], why:'The all-rounder: balanced and sweet. It works in every brewer.'},
+ {n:'Brazil Cerrado', proc:'Natural', notes:['Milk chocolate','Peanut','Brown sugar'], p:[1,4,5,1,0,5], roast:'Medium-dark', methods:['Espresso','Moka pot','French press','Iced & cold'], why:'Low acidity, heavy body and nutty chocolate notes. This is the base of most espresso blends.'},
+ {n:'Guatemala Huehuetenango', proc:'Washed', notes:['Cocoa','Toffee','Stone fruit'], p:[3,4,4,3,1,4], roast:'Medium', methods:['Espresso','French press','Clever','Chemex'], why:'Grown at high altitude, with a structured, chocolatey cup and a bright finish.'},
+ {n:'Costa Rica Honey', proc:'Honey', notes:['Honey','Apricot','Raw sugar'], p:[3,5,3,3,1,2], roast:'Medium-light', methods:['V60','Clever','AeroPress','Espresso'], why:'Some of the fruit is left on during drying, which gives a round, syrupy sweetness.'},
+ {n:'Panama Geisha', proc:'Washed', notes:['Jasmine','Bergamot','Mango','Tea-like'], p:[4,4,1,4,5,0], roast:'Light', methods:['V60','Chemex'], why:'Often record-setting at auction. Brew it gently and cleanly. Please do not use it in a French press.'},
+ {n:'Sumatra Wet-hulled', proc:'Wet-hulled', notes:['Cedar','Dark chocolate','Earth','Herbs'], p:[1,2,5,1,0,4], roast:'Dark', methods:['French press','Moka pot','Iced & cold','Espresso'], why:'The wet-hulled process gives it a heavy, low-acid, earthy cup. It holds up well with milk.'},
+ {n:'Rwanda / Burundi', proc:'Washed', notes:['Red currant','Black tea','Orange'], p:[4,3,2,4,3,1], roast:'Light', methods:['V60','AeroPress','Chemex'], why:'Bright, juicy Red Bourbon. Look out for small lots from individual washing stations.'},
+ {n:'Yemen', proc:'Natural', notes:['Dried fig','Spice','Winey'], p:[3,4,4,4,2,3], roast:'Medium-light', methods:['AeroPress','Clever','V60','Espresso'], why:'Among the oldest coffee-growing regions. Complex and wild, with a dried-fruit character.'},
+ {n:'Mexico Chiapas', proc:'Washed', notes:['Hazelnut','Milk chocolate','Mild'], p:[2,3,3,2,1,4], roast:'Medium', methods:['Espresso','Moka pot','French press','Clever'], why:'Gentle and nutty. A great everyday espresso that works well with milk.'}
+];
+const AX = ['Acidity','Sweetness','Body','Fruit','Floral','Cocoa & nut'];
+const PROCESS = [
+ ['Washed','The fruit is removed before drying.','Clean, bright and transparent. You taste the origin and the variety most clearly.'],
+ ['Natural','The coffee dries inside the whole cherry.','Fruity, jammy, heavier and sometimes boozy. It can be polarizing.'],
+ ['Honey','Some of the sticky fruit is left on during drying.','Sweet and round, between washed and natural in character.'],
+ ['Anaerobic and experimental','Fermented in sealed tanks, sometimes with added yeasts.','Intense flavors such as tropical fruit, cinnamon or liqueur. Brew it at lower temperatures.'],
+ ['Wet-hulled','The parchment is removed while the bean is still wet (Indonesia).','Earthy, heavy body, low acidity.']
+];
+const ROASTS = [
+ ['Light','Brew with water just off the boil (96–100°C) and a finer filter grind. Rest the beans 7–14 days. Best in a V60, Chemex, AeroPress, or as a turbo shot or allongé.'],
+ ['Medium','Brew at 92–96°C. Rest the beans 5–10 days. The most versatile roast, and the sweet spot for espresso.'],
+ ['Dark','Brew at 85–90°C with a coarser grind. Rest 3–7 days and drink within about three weeks. Best in a moka pot, French press, cold brew or milk drinks.']
+];
+/* Roast fit by method: [Light, Medium, Dark]; 3 best, 2 good, 1 tricky */
+const FIT = {'V60':[3,2,1],'Chemex':[2,3,1],'AeroPress':[3,3,2],'Clever':[2,3,2],'French press':[2,3,3],'Espresso':[2,3,3],'Moka pot':[1,2,3],'Iced & cold':[2,3,3]};
+const FITTXT = {3:'Best',2:'Good',1:'Tricky'};
+const MTIP = {
+ 'V60':'Medium-fine grind, water at 93–100°C, ratio 1:15–1:17. Light washed coffees are where it shines.',
+ 'Chemex':'Medium-coarse grind, ratio 1:16–1:17. The thick filter suits delicate, clean coffees.',
+ 'AeroPress':'The most forgiving brewer, from espresso-fine to filter-coarse. Try ratios from 1:10 (to dilute) up to 1:18.',
+ 'Clever':'Immersion with a paper filter. Medium grind, 1:16. Great for funky naturals.',
+ 'French press':'Medium grind, 1:15–1:17, with a long rest so the fines settle. Brings out body and chocolate notes.',
+ 'Espresso':'Fine grind, 1:2 in 25–30 s for a classic shot. Light roasts want longer ratios or a turbo shot.',
+ 'Moka pot':'Slightly coarser than espresso, with pre-boiled water and medium heat. Dark, chocolatey beans work best.',
+ 'Iced & cold':'Japanese-style iced coffee for bright beans; cold brew for chocolatey, low-acid beans.'
+};
+const bucket = r => /dark/i.test(r || '') ? 2 : /^medium$/i.test(r || '') ? 1 : /light/i.test(r || '') ? 0 : 1;
+
+/* ---------- state ---------- */
+let S; try { S = JSON.parse($('#userdata').textContent); } catch (e) { S = {beans: [], brews: []}; }
+S.beans = S.beans || []; S.brews = S.brews || [];
+let lastBk = null;
+try { const l = JSON.parse(localStorage.getItem(LS)); if (l && l.beans) S = l; } catch (e) {}
+try { lastBk = localStorage.getItem(LS + '-bk'); } catch (e) {}
+S.beans = S.beans || []; S.brews = S.brews || [];
+const setStatus = m => { $('#status').textContent = m || 'Saved on this device. Back it up from Tools now and then.'; };
+function save() {
+  S.saved = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(S)); setStatus(); } catch (e) { setStatus('Could not save: storage is unavailable. Export a backup to be safe.'); }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+function bkInfo() {
+  const d = lastBk ? Math.floor((Date.now() - +lastBk) / 864e5) : null;
+  $('#bkInfo').textContent = d == null ? 'No backup yet.' : d === 0 ? 'Last backup: today.' : `Last backup: ${d} day${d > 1 ? 's' : ''} ago.`;
+}
+$('#exp').onclick = async () => {
+  const name = 'bean-and-brew-' + today() + '.json';
+  const blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'});
+  const file = new File([blob], name, {type: 'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+    lastBk = String(Date.now()); try { localStorage.setItem(LS + '-bk', lastBk); } catch (e) {} bkInfo();
+  } catch (e) { if (e.name !== 'AbortError') setStatus('Export failed. Please try again.'); }
+};
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.beans) || !Array.isArray(d.brews)) throw 0;
+    openM(`<h2>Restore this backup?</h2><p>${d.beans.length} bags and ${d.brews.length} brews. This replaces everything on this device.</p><div class="bar"><button class="btn" id="yes">Restore</button><button class="btn ghost" id="no">Cancel</button></div>`);
+    $('#no').onclick = closeM;
+    $('#yes').onclick = () => { S = d; save(); closeM(); renderData(); setStatus('Backup restored.'); };
+  } catch (err) { setStatus('That file is not a Bean & Brew backup.'); }
+  e.target.value = '';
+};
+/* ---------- modal ---------- */
+let tick = null;
+const openM = html => { $('#mbody').innerHTML = html; $('#over').classList.add('on'); $('#closeX').focus(); };
+const closeM = () => { $('#over').classList.remove('on'); clearInterval(tick); tick = null; };
+$('#closeX').onclick = closeM;
+$('#over').onclick = e => { if (e.target.id === 'over') closeM(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
+
+/* ---------- recipes ---------- */
+let mf = 'All', q = '', awardOnly = false;
+$('#mchips').innerHTML = ['All', ...METHODS].map(m => `<button class="chip" data-m="${esc(m)}" aria-pressed="${m === mf}">${esc(m)}</button>`).join('');
+$('#mchips').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mf = b.dataset.m; [...$('#mchips').children].forEach(c => c.setAttribute('aria-pressed', c === b)); renderRecipes(); };
+$('#q').oninput = e => { q = e.target.value.toLowerCase(); renderRecipes(); };
+$('#awardOnly').onclick = e => { awardOnly = !awardOnly; e.target.setAttribute('aria-pressed', awardOnly); renderRecipes(); };
+const ratio = r => (r.water / r.dose).toFixed(1).replace(/\.0$/, '');
+function renderRecipes() {
+  const list = R.filter(r => (mf === 'All' || r.m === mf) && (!awardOnly || r.award) && (!q || (r.name + r.by + (r.award || '') + r.m + r.beans).toLowerCase().includes(q)));
+  $('#rgrid').innerHTML = list.length ? list.map(r => `<button class="card" data-r="${r.id}">
+    <div style="display:flex;justify-content:space-between;align-items:center">${glyph(r.m)}<span class="meta">${esc(r.m)}</span></div>
+    <h3>${esc(r.name)}</h3><div class="meta">${esc(r.by)}</div>
+    ${r.award ? `<div><span class="badge">${esc(r.award)}</span></div>` : ''}
+    <div class="stats"><span>${r.dose} g in</span><span>${r.water} g ${r.unit === 'yield' ? 'out' : 'water'}</span><span>1:${ratio(r)}</span><span>${esc(r.temp.split(' ')[0])}</span><span>${esc(r.time)}</span></div>
+    <div class="meta">Best with: ${esc(r.beans)}</div></button>`).join('') : '<div class="empty">No recipes match. Try another brewer or clear the search.</div>';
+}
+$('#rgrid').onclick = e => { const b = e.target.closest('[data-r]'); if (b) openRecipe(b.dataset.r); };
+
+function openRecipe(id) {
+  const r = R.find(x => x.id === id); if (!r) return;
+  let k = 1, el = 0, run = false, t0 = 0;
+  const unitW = r.unit === 'yield' ? 'out' : 'water';
+  openM(`<div style="display:flex;gap:12px;align-items:center">${glyph(r.m)}<span class="meta">${esc(r.m)} · ${esc(r.by)}</span></div>
+   <h2 style="margin:8px 0">${esc(r.name)}</h2>${r.award ? `<span class="badge">${esc(r.award)}</span>` : ''}
+   <div class="form" style="margin-top:16px">
+    <label>Coffee (g)<input id="rDose" type="number" min="1" step="0.5" value="${r.dose}"></label>
+    <label>${r.unit === 'yield' ? 'Yield' : 'Water'} (g)<input id="rWater" type="number" readonly value="${r.water}"></label>
+   </div>
+   <div class="stats" style="margin-top:12px"><span>Ratio 1:${ratio(r)}</span><span>Temp ${esc(r.temp)}</span><span>Grind ${esc(r.grind)}</span><span>Time ${esc(r.time)}</span></div>
+   <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:20px">
+     <div class="clock" id="clk">0:00</div>
+     <button class="btn" id="tGo">Start brew timer</button><button class="btn ghost" id="tReset">Reset</button>
+     <div class="meta" id="tNext" style="flex-basis:100%"></div>
+   </div>
+   <ol class="steps" id="stp"></ol>
+   <p><b>Best beans:</b> ${esc(r.beans)}</p><p class="meta">${esc(r.note)}</p>
+   <button class="btn" id="rLog">Log this brew</button>`);
+  const drawSteps = () => {
+    $('#stp').innerHTML = r.steps.map((s, i) => {
+      const nxt = r.steps[i + 1]; const now = el >= s.t && (!nxt || el < nxt.t) && (run || el > 0); const done = nxt && el >= nxt.t;
+      return `<li class="${now ? 'now' : done ? 'done' : ''}"><time>${fmt(s.t)}</time><span>${esc(s.x)}</span><b class="num">${s.to != null ? Math.round(s.to * k) + ' g' : ''}</b></li>`;
+    }).join('');
+    const up = r.steps.find(s => s.t > el);
+    $('#tNext').textContent = up ? `Next at ${fmt(up.t)}: ${up.to != null ? 'pour to ' + Math.round(up.to * k) + ' g' : up.x.split('.')[0]}` : (el > 0 ? 'All steps done. Enjoy your coffee.' : '');
+  };
+  drawSteps();
+  $('#rDose').oninput = e => { const d = parseFloat(e.target.value); if (d > 0) { k = d / r.dose; $('#rWater').value = Math.round(r.water * k); drawSteps(); } };
+  $('#tGo').onclick = () => {
+    if (run) { run = false; clearInterval(tick); $('#tGo').textContent = 'Resume'; return; }
+    run = true; t0 = Date.now() - el * 1000; try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} $('#tGo').textContent = 'Pause';
+    tick = setInterval(() => { el = (Date.now() - t0) / 1000; $('#clk').textContent = fmt(Math.floor(el)); drawSteps(); }, 250);
+  };
+  $('#tReset').onclick = () => { run = false; clearInterval(tick); el = 0; $('#clk').textContent = '0:00'; $('#tGo').textContent = 'Start brew timer'; drawSteps(); };
+  $('#rLog').onclick = () => { const d = parseFloat($('#rDose').value) || r.dose; closeM(); brewForm({recipe: r.id, method: r.m, dose: d, water: Math.round(r.water * (d / r.dose)), grind: r.grind, time: el > 0 ? fmt(Math.floor(el)) : ''}); };
+}
+
+/* ---------- origins ---------- */
+let of = 'All';
+$('#ochips').innerHTML = ['All', 'Light', 'Medium', 'Dark'].map(m => `<button class="chip" data-o="${m}" aria-pressed="${m === of}">${m === 'All' ? 'All origins' : m + ' roast'}</button>`).join('');
+$('#ochips').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; of = b.dataset.o; [...$('#ochips').children].forEach(c => c.setAttribute('aria-pressed', c === b)); renderOrigins(); };
+const originCard = o => `<div class="card"><h3>${esc(o.n)}</h3><div class="meta">${esc(o.proc)} · usually ${esc(o.roast.toLowerCase())} roast</div>
+  <div class="notes">${o.notes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
+  <div>${AX.map((a, i) => `<div class="meter"><span>${a}</span><i><b style="width:${o.p[i] * 20}%"></b></i></div>`).join('')}</div>
+  <div class="meta">${esc(o.why)}</div>
+  <div class="stats">${o.methods.map(m => `<span>${esc(m)}</span>`).join('')}</div></div>`;
+function renderOrigins() {
+  const b = {All: -1, Light: 0, Medium: 1, Dark: 2}[of];
+  $('#ogrid').innerHTML = ORIGINS.filter(o => b < 0 || bucket(o.roast) === b).map(originCard).join('');
+}
+$('#pgrid').innerHTML = PROCESS.map(p => `<div class="card"><h3>${esc(p[0])}</h3><div class="meta">${esc(p[1])}</div><div>${esc(p[2])}</div></div>`).join('');
+$('#roastgrid').innerHTML = ROASTS.map(p => `<div class="card"><h3>${esc(p[0])}</h3><div>${esc(p[1])}</div></div>`).join('');
+
+/* ---------- matcher ---------- */
+let mm = 'V60';
+$('#matchchips').innerHTML = METHODS.map(m => `<button class="chip" data-mm="${esc(m)}" aria-pressed="${m === mm}">${esc(m)}</button>`).join('');
+$('#matchchips').onclick = e => { const b = e.target.closest('[data-mm]'); if (!b) return; mm = b.dataset.mm; [...$('#matchchips').children].forEach(c => c.setAttribute('aria-pressed', c === b)); renderMatch(); };
+function renderMatch() {
+  const f = FIT[mm], best = ['Light', 'Medium', 'Dark'].filter((_, i) => f[i] === 3).join(' or ');
+  const os = ORIGINS.filter(o => o.methods.includes(mm)).sort((a, b) => o2(b) - o2(a));
+  function o2(o) { return f[bucket(o.roast)] * 2 - o.methods.indexOf(mm) * 0.1; }
+  const recs = R.filter(r => r.m === mm);
+  $('#matchout').innerHTML = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${glyph(mm)}<h3>${esc(mm)}</h3></div>
+    <div><b>Ideal roast:</b> ${esc(best)}</div><div>${esc(MTIP[mm])}</div>
+    <div><b>Origins that work well</b></div><div class="notes">${os.map(o => `<span>${esc(o.n)}</span>`).join('')}</div>
+    <div><b>Recipes</b></div><div class="bar" style="margin:0">${recs.map(r => `<button class="chip" data-r="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>`;
+  const mine = S.beans.filter(b => b.left > 0).map(b => ({b, s: f[bucket(b.roast)]})).sort((a, b) => b.s - a.s);
+  $('#matchpantry').innerHTML = `<h3 style="margin-bottom:10px">From your pantry</h3>` + (mine.length ? mine.map(({b, s}) => `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(b.name)}</b><span class="pill p${s}">${FITTXT[s]}</span></div><div class="meta">${esc(b.roast)} · ${esc(b.process)} · ${Math.round(b.left)} g left</div></div>`).join('') : '<div class="empty">Add bags under My beans to see which ones suit this brewer.</div>');
+}
+$('#matchout').onclick = e => { const b = e.target.closest('[data-r]'); if (b) openRecipe(b.dataset.r); };
+$('#matrix').innerHTML = '<thead><tr><th>Brewer</th><th>Light</th><th>Medium</th><th>Dark</th></tr></thead><tbody>' + METHODS.map(m => `<tr><td><b>${esc(m)}</b></td>${FIT[m].map(v => `<td><span class="pill p${v}">${FITTXT[v]}</span></td>`).join('')}</tr>`).join('') + '</tbody>';
+
+/* ---------- pantry ---------- */
+const daysOff = d => d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : null;
+function restState(b) {
+  const d = daysOff(b.roastDate); if (d == null) return ['r3', 'No roast date'];
+  const [mn, mx] = [[7, 35], [5, 30], [3, 21]][bucket(b.roast)];
+  if (d < mn) return ['r0', `Resting · ${d} d off roast`]; if (d <= mx) return ['r1', `In its peak · ${d} d`];
+  if (d <= mx + 20) return ['r2', `Past peak · ${d} d`]; return ['r3', `Stale · ${d} d`];
+}
+function renderPantry() {
+  const act = S.beans.filter(b => b.left > 0);
+  $('#pkpis').innerHTML = `<div class="kpi"><b>${act.length}</b>open bags</div><div class="kpi"><b>${Math.round(act.reduce((a, b) => a + (+b.left || 0), 0))} g</b>on hand</div><div class="kpi"><b>${act.filter(b => restState(b)[0] === 'r1').length}</b>at their peak</div>`;
+  $('#bgrid').innerHTML = (S.beans.some(b => b.sample) ? '<p class="small" style="grid-column:1/-1;margin:0">The two bags below are sample entries. Edit or delete them whenever you like.</p>' : '') +
+   (S.beans.length ? S.beans.map(b => { const [c, t] = restState(b); const pct = b.size ? Math.max(0, Math.min(100, b.left / b.size * 100)) : 0;
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(b.name)}</h3><span class="pill rest ${c}">${esc(t)}</span></div>
+    <div class="meta">${esc(b.roaster)} · ${esc(b.origin)} · ${esc(b.process)} · ${esc(b.roast)}</div>
+    ${b.notes ? `<div>${esc(b.notes)}</div>` : ''}
+    <div class="left"><b style="width:${pct}%"></b></div><div class="meta">${Math.round(b.left)} of ${esc(b.size)} g left${b.rating ? ' · ' + '★'.repeat(b.rating) : ''}</div>
+    <div class="bar" style="margin:0"><button class="btn small" data-brew="${esc(b.id)}">Log brew</button><button class="btn ghost small" data-edit="${esc(b.id)}">Edit</button><button class="btn ghost small" data-del="${esc(b.id)}">Delete</button></div></div>`; }).join('')
+    : '<div class="empty">Your pantry is empty. Add the bag you are drinking now.</div>');
+}
+$('#bgrid').onclick = e => {
+  const t = e.target; if (t.dataset.edit) beanForm(S.beans.find(b => b.id === t.dataset.edit));
+  if (t.dataset.brew) brewForm({bean: t.dataset.brew});
+  if (t.dataset.del) confirmDel('bean', t.dataset.del);
+};
+$('#addBean').onclick = () => beanForm();
+const opts = (arr, v) => arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+function beanForm(b) {
+  b = b || {name: '', roaster: '', origin: '', process: 'Washed', roast: 'Light', roastDate: today(), size: 250, left: 250, notes: '', rating: 0};
+  openM(`<h2>${b.id ? 'Edit bag' : 'Add a bag'}</h2><form id="bf" class="form" style="margin-top:16px">
+   <label class="full">Coffee name<input name="name" required value="${esc(b.name)}" placeholder="e.g. Kenya Gichathaini AA"></label>
+   <label>Roaster<input name="roaster" value="${esc(b.roaster)}"></label>
+   <label>Origin<input name="origin" value="${esc(b.origin)}" list="olist"></label>
+   <label>Process<select name="process">${opts(['Washed', 'Natural', 'Honey', 'Anaerobic', 'Wet-hulled', 'Other'], b.process)}</select></label>
+   <label>Roast level<select name="roast">${opts(['Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'], b.roast)}</select></label>
+   <label>Roast date<input type="date" name="roastDate" value="${esc(b.roastDate)}"></label>
+   <label>Rating<select name="rating">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${+b.rating === n ? ' selected' : ''}>${n ? '★'.repeat(n) : 'Not rated'}</option>`).join('')}</select></label>
+   <label>Bag size (g)<input type="number" name="size" min="0" value="${esc(b.size)}"></label>
+   <label>Left (g)<input type="number" name="left" min="0" value="${esc(b.left)}"></label>
+   <label class="full">Tasting notes<textarea name="notes">${esc(b.notes)}</textarea></label>
+   <div class="full"><button class="btn">Save bag</button></div></form>
+   <datalist id="olist">${['Ethiopia', 'Kenya', 'Colombia', 'Brazil', 'Guatemala', 'Costa Rica', 'Panama', 'Indonesia', 'Rwanda', 'Burundi', 'Yemen', 'Mexico', 'Peru', 'Honduras', 'Blend'].map(o => `<option value="${o}">`).join('')}</datalist>`);
+  $('#bf').onsubmit = e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const nb = {...b, ...f, size: +f.size || 0, left: +f.left || 0, rating: +f.rating || 0, sample: false};
+    if (b.id) S.beans[S.beans.findIndex(x => x.id === b.id)] = nb; else S.beans.unshift({...nb, id: uid()});
+    save(); closeM(); renderData();
+  };
+}
+function confirmDel(kind, id) {
+  const item = kind === 'bean' ? S.beans.find(b => b.id === id) : S.brews.find(b => b.id === id);
+  openM(`<h2>Delete this ${kind === 'bean' ? 'bag' : 'brew'}?</h2><p>${esc(kind === 'bean' ? item.name : item.date + ' · ' + item.method)}. You can't undo this.</p>
+   <div class="bar"><button class="btn" id="yes">Delete</button><button class="btn ghost" id="no">Keep it</button></div>`);
+  $('#no').onclick = closeM;
+  $('#yes').onclick = () => { if (kind === 'bean') S.beans = S.beans.filter(b => b.id !== id); else S.brews = S.brews.filter(b => b.id !== id); save(); closeM(); renderData(); };
+}
+
+/* ---------- brew log ---------- */
+$('#addBrew').onclick = () => brewForm({});
+function brewForm(p) {
+  const r = R.find(x => x.id === p.recipe);
+  const d = {date: today(), bean: p.bean || (S.beans.find(b => b.left > 0) || {}).id || '', recipe: p.recipe || '', method: p.method || (r ? r.m : 'V60'), dose: p.dose || 15, water: p.water || 250, grind: p.grind || '', time: p.time || '', rating: 4, notes: '', ...p};
+  openM(`<h2>Log a brew</h2><form id="lf" class="form" style="margin-top:16px">
+   <label>Date<input type="date" name="date" value="${esc(d.date)}"></label>
+   <label>Bean<select name="bean"><option value="">Other or not listed</option>${S.beans.map(b => `<option value="${esc(b.id)}"${b.id === d.bean ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
+   <label>Brewer<select name="method">${opts(METHODS, d.method)}</select></label>
+   <label>Recipe<select name="recipe"><option value="">Own recipe</option>${R.map(x => `<option value="${x.id}"${x.id === d.recipe ? ' selected' : ''}>${esc(x.name)} (${esc(x.m)})</option>`).join('')}</select></label>
+   <label>Coffee (g)<input type="number" step="0.1" name="dose" value="${esc(d.dose)}"></label>
+   <label>Water or yield (g)<input type="number" step="0.1" name="water" value="${esc(d.water)}"></label>
+   <label>Grind setting<input name="grind" value="${esc(d.grind)}" placeholder="e.g. Comandante 24 clicks"></label>
+   <label>Brew time<input name="time" value="${esc(d.time)}" placeholder="3:20"></label>
+   <label>Rating<select name="rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${+d.rating === n ? ' selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></label>
+   <label class="full">Tasting notes and tweaks<textarea name="notes" placeholder="Sweet, a little sour at the end. Grind 1 click finer next time."></textarea></label>
+   <p class="small full" style="margin:0">Saving subtracts the coffee weight from the bag you picked.</p>
+   <div class="full"><button class="btn">Save brew</button></div></form>`);
+  $('#lf').onsubmit = e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const br = {...f, id: uid(), dose: +f.dose || 0, water: +f.water || 0, rating: +f.rating || 0};
+    S.brews.unshift(br); const bean = S.beans.find(b => b.id === br.bean); if (bean) bean.left = Math.max(0, (+bean.left || 0) - br.dose);
+    save(); closeM(); renderData(); location.hash = 'log';
+  };
+}
+function renderLog() {
+  const B = S.brews, mon = today().slice(0, 7);
+  const cnt = {}; B.forEach(b => cnt[b.method] = (cnt[b.method] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const avg = B.length ? (B.reduce((a, b) => a + (+b.rating || 0), 0) / B.length).toFixed(1) : '–';
+  $('#lkpis').innerHTML = `<div class="kpi"><b>${B.filter(b => (b.date || '').startsWith(mon)).length}</b>brews this month</div><div class="kpi"><b>${Math.round(B.reduce((a, b) => a + (+b.dose || 0), 0))} g</b>coffee brewed</div><div class="kpi"><b>${avg}</b>average rating</div><div class="kpi"><b>${top ? esc(top[0]) : '–'}</b>most-used brewer</div>`;
+  const nm = id => (S.beans.find(b => b.id === id) || {}).name || '—';
+  const rn = id => (R.find(r => r.id === id) || {}).name || 'Own recipe';
+  $('#ltable').innerHTML = B.length ? `${B.some(b => b.sample) ? '<p class="small">The first entries are samples. Delete them whenever you like.</p>' : ''}<table class="stack"><thead><tr><th>Date</th><th>Bean</th><th>Brewer and recipe</th><th>Dose → out</th><th>Ratio</th><th>Grind / time</th><th>Rating</th><th>Notes</th><th></th></tr></thead><tbody>` +
+    B.map(b => `<tr><td style="white-space:nowrap">${esc(b.date)}</td><td>${esc(nm(b.bean))}</td><td>${esc(b.method)}<div class="small">${esc(rn(b.recipe))}</div></td><td class="num">${esc(b.dose)} → ${esc(b.water)} g</td><td class="num">1:${b.dose ? (b.water / b.dose).toFixed(1) : '–'}</td><td>${esc(b.grind)}<div class="small">${esc(b.time)}</div></td><td style="white-space:nowrap">${'★'.repeat(+b.rating || 0)}</td><td>${esc(b.notes)}</td><td><button class="btn ghost small" data-delbrew="${esc(b.id)}">Delete</button></td></tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">No brews logged yet. Open any recipe and tap “Log this brew”.</div>';
+}
+$('#ltable').onclick = e => { if (e.target.dataset.delbrew) confirmDel('brew', e.target.dataset.delbrew); };
+
+/* ---------- tools ---------- */
+const PRE = [['Espresso', 2], ['Turbo', 3], ['AeroPress', 13], ['V60', 16.7], ['Chemex', 16.7], ['French press', 16.7], ['Cold brew', 8]];
+$('#ratioPresets').innerHTML = PRE.map(([n, v]) => `<button class="chip" data-rv="${v}">${n} 1:${v}</button>`).join('');
+$('#ratioPresets').onclick = e => { const b = e.target.closest('[data-rv]'); if (b) { $('#cRatio').value = b.dataset.rv; calc(); } };
+function calc() {
+  const d = parseFloat($('#cDose').value) || 0, r = parseFloat($('#cRatio').value) || 0, w = d * r;
+  $('#cOut').textContent = Math.round(w) + ' g';
+  $('#cNote').textContent = r <= 3.5 ? 'Espresso yield: weigh what is in the cup.' : r < 10 ? 'Concentrate: dilute about 1:1 to serve.' : `Brew water. Expect about ${Math.round(w - d * 2)} g in the cup (grounds keep roughly 2× their weight).`;
+}
+$('#cDose').oninput = calc; $('#cRatio').oninput = calc; calc();
+const DOC = {
+ 'Sour or thin': 'Under-extracted. Grind finer, use hotter water, or brew longer. For espresso, pull a longer ratio such as 1:2.3.',
+ 'Bitter or harsh': 'Over-extracted. Grind coarser, use cooler water (try 90°C for dark roasts), or shorten the brew. For espresso, pull a shorter ratio.',
+ 'Weak or watery': 'Use more coffee (a ratio around 1:15) rather than grinding finer.',
+ 'Too strong': 'Use less coffee or add water after brewing. Strength and extraction are different things.',
+ 'Hollow or flat': 'Uneven extraction. Swirl to flatten the bed, check for channeling, and make sure the beans have rested long enough.',
+ 'Astringent and dry': 'Too many fines or a stalled drawdown. Grind slightly coarser, pour more gently, or sift fines like the 2025 AeroPress champion.',
+ 'Great!': 'Write down the grind, dose and time in the brew log now, while you remember them.'
+};
+$('#docChips').innerHTML = Object.keys(DOC).map(k => `<button class="chip" data-doc="${esc(k)}" aria-pressed="false">${esc(k)}</button>`).join('');
+$('#docChips').onclick = e => { const b = e.target.closest('[data-doc]'); if (!b) return; [...$('#docChips').children].forEach(c => c.setAttribute('aria-pressed', c === b)); $('#docOut').innerHTML = `<div class="card" style="background:var(--bg)"><b>${esc(b.dataset.doc)}</b><div>${esc(DOC[b.dataset.doc])}</div></div>`; };
+$('#grindTable').innerHTML = '<thead><tr><th>Brewer</th><th>Grind</th><th>Approx. size</th><th>Water temp</th><th>Typical ratio</th></tr></thead><tbody>' + [
+ ['Espresso', 'Fine', '200–400 µm', '90–96°C', '1:2 – 1:3'], ['Moka pot', 'Fine-medium', '350–650 µm', 'Pre-boiled', '~1:10'], ['AeroPress', 'Fine to medium', '300–950 µm', '80–100°C', '1:11 – 1:18'],
+ ['V60', 'Medium-fine', '400–700 µm', '92–100°C', '1:15 – 1:17'], ['Clever', 'Medium', '550–800 µm', '93–100°C', '1:16'], ['Chemex', 'Medium-coarse', '600–900 µm', '93–96°C', '1:16 – 1:17'],
+ ['French press', 'Medium to coarse', '700–1000 µm', '93–100°C', '1:15 – 1:17'], ['Cold brew', 'Coarse', '800–1200 µm', 'Cold', '1:5 – 1:8']
+].map(r => '<tr>' + r.map((c, i) => `<td${i ? '' : ' style="font-weight:600"'}>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+
+/* ---------- routing ---------- */
+const VIEWS = ['recipes', 'origins', 'match', 'pantry', 'log', 'tools'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'recipes';
+  VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
+  [...$('#nav').children].forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+function renderData() { renderPantry(); renderLog(); renderMatch(); }
+window.addEventListener('hashchange', route);
+renderRecipes(); renderOrigins(); renderData(); route(); setStatus(); bkInfo();
+}
+</script>
+</body></html>
