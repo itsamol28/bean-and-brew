@@ -16,13 +16,18 @@ A personal coffee companion: championship and expert brew recipes, bean origin p
 | Brew log | Log each brew (dose, yield, grind, time, rating, notes). Logging subtracts coffee from the bag. |
 | Tools | Ratio calculator, a "dial-in doctor" for taste problems, and a grind and temperature guide. |
 
-## Use it on iPhone
+## Install it on any device
 
-1. Open the live app in **Safari**.
-2. Tap **Share**, then **Add to Home Screen**.
-3. Open it from the icon and sign in on the **Sign in** tab.
+Bean & Brew is a web app you can install like a regular app on any phone or computer. Once installed, it runs full screen, works offline, and syncs your data when you're back online. After installing, open it and sign in on the **Sign in** tab.
 
-It runs full screen, works offline, and syncs when you're back online.
+| Device | How to install |
+| --- | --- |
+| iPhone / iPad | Open the live app in **Safari**, tap **Share**, then **Add to Home Screen**. |
+| Android | Open the live app in **Chrome**, tap the **⋮** menu, then **Install app** (or **Add to Home screen**). |
+| Mac / Windows (Chrome or Edge) | Click the **install** icon at the right end of the address bar, then **Install**. |
+| Mac (Safari) | Choose **File**, then **Add to Dock**. |
+
+Your beans, brews and recipes follow your account, so install it on as many devices as you like.
 
 ## How it works
 

@@ -4,7 +4,7 @@ All notable changes to Bean & Brew. Newest first. Versions follow [semantic vers
 
 ## [Unreleased]
 ### Added
-- README with features, iPhone setup, how the app works, and recipe sources.
+- README with features, install steps for iPhone, Android and desktop, how the app works, and recipe sources.
 - This changelog.
 
 ## [1.0.0] - 2026-11-29
