@@ -3,6 +3,8 @@
 All notable changes to Bean & Brew. Newest first. Versions follow [semantic versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-11-30
 ### Added
 - Grinder setting per bag: save it on the bag, see it on the bag card, and have it filled in automatically when logging a brew, with an option to remember a new setting (#3).
 - `beans.grind_setting` column in the database.
