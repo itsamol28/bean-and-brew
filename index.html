@@ -302,7 +302,7 @@ try { lastBk = localStorage.getItem(OLD + '-bk'); } catch (e) {}
 
 /* app field <-> database column */
 const MAP = {
-  beans: [['id','id'],['name','name'],['roaster','roaster'],['origin','origin'],['process','process'],['roast','roast'],['roastDate','roast_date'],['size','size_g'],['left','left_g'],['notes','notes'],['rating','rating']],
+  beans: [['id','id'],['name','name'],['roaster','roaster'],['origin','origin'],['process','process'],['roast','roast'],['roastDate','roast_date'],['size','size_g'],['left','left_g'],['notes','notes'],['rating','rating'],['grindSetting','grind_setting']],
   brews: [['id','id'],['date','brew_date'],['bean','bean_id'],['recipe','recipe_id'],['method','method'],['dose','dose_g'],['water','water_g'],['grind','grind'],['time','brew_time'],['rating','rating'],['notes','notes']],
   recipes: [['id','id'],['m','method'],['name','name'],['by','author'],['award','award'],['dose','dose_g'],['water','water_g'],['unit','unit'],['temp','temp'],['grind','grind'],['time','brew_time'],['beans','best_beans'],['note','note'],['steps','steps']]
 };
@@ -611,6 +611,7 @@ function renderPantry() {
    (S.beans.length ? S.beans.map(b => { const [c, t] = restState(b); const pct = b.size ? Math.max(0, Math.min(100, b.left / b.size * 100)) : 0;
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(b.name)}</h3><span class="pill rest ${c}">${esc(t)}</span></div>
     <div class="meta">${esc(b.roaster)} · ${esc(b.origin)} · ${esc(b.process)} · ${esc(b.roast)}</div>
+    ${b.grindSetting ? `<div class="stats"><span>Grind: ${esc(b.grindSetting)}</span></div>` : ''}
     ${b.notes ? `<div>${esc(b.notes)}</div>` : ''}
     <div class="left"><b style="width:${pct}%"></b></div><div class="meta">${Math.round(b.left)} of ${esc(b.size)} g left${b.rating ? ' · ' + '★'.repeat(b.rating) : ''}</div>
     <div class="bar" style="margin:0"><button class="btn small" data-brew="${esc(b.id)}">Log brew</button><button class="btn ghost small" data-edit="${esc(b.id)}">Edit</button><button class="btn ghost small" data-del="${esc(b.id)}">Delete</button></div></div>`; }).join('')
@@ -635,6 +636,7 @@ function beanForm(b) {
    <label>Rating<select name="rating">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${+b.rating === n ? ' selected' : ''}>${n ? '★'.repeat(n) : 'Not rated'}</option>`).join('')}</select></label>
    <label>Bag size (g)<input type="number" name="size" min="0" value="${esc(b.size)}"></label>
    <label>Left (g)<input type="number" name="left" min="0" value="${esc(b.left)}"></label>
+   <label class="full">Grinder setting<input name="grindSetting" value="${esc(b.grindSetting || '')}" placeholder="e.g. Comandante 24 clicks, Niche 18"></label>
    <label class="full">Tasting notes<textarea name="notes">${esc(b.notes)}</textarea></label>
    <div class="full"><button class="btn">Save bag</button></div></form>
    <datalist id="olist">${['Ethiopia', 'Kenya', 'Colombia', 'Brazil', 'Guatemala', 'Costa Rica', 'Panama', 'Indonesia', 'Rwanda', 'Burundi', 'Yemen', 'Mexico', 'Peru', 'Honduras', 'Blend'].map(o => `<option value="${o}">`).join('')}</datalist>`);
@@ -658,7 +660,11 @@ function confirmDel(kind, id) {
 $('#addBrew').onclick = () => user ? brewForm({}) : (location.hash = 'account');
 function brewForm(p) {
   const r = allR().find(x => x.id === p.recipe);
-  const d = {date: today(), bean: p.bean || (S.beans.find(b => b.left > 0) || {}).id || '', recipe: p.recipe || '', method: p.method || (r ? r.m : 'V60'), dose: p.dose || 15, water: p.water || 250, grind: p.grind || '', time: p.time || '', rating: 4, notes: '', ...p};
+  const d = {date: today(), bean: p.bean || (S.beans.find(b => b.left > 0) || {}).id || '', recipe: p.recipe || '', method: p.method || (r ? r.m : 'V60'), dose: p.dose || 15, water: p.water || 250, time: p.time || '', rating: 4, notes: '', ...p};
+  // A bag's saved grinder setting beats the recipe's general grind description (issue #3).
+  const bagGrind = id => (S.beans.find(b => b.id === id) || {}).grindSetting || '';
+  let autoGrind = bagGrind(d.bean) || p.grind || '';
+  d.grind = autoGrind;
   openM(`<h2>Log a brew</h2><form id="lf" class="form" style="margin-top:16px">
    <label>Date<input type="date" name="date" value="${esc(d.date)}"></label>
    <label>Bean<select name="bean"><option value="">Other or not listed</option>${S.beans.map(b => `<option value="${esc(b.id)}"${b.id === d.bean ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
@@ -666,17 +672,30 @@ function brewForm(p) {
    <label>Recipe<select name="recipe"><option value="">Own recipe</option>${allR().map(x => `<option value="${esc(x.id)}"${x.id === d.recipe ? ' selected' : ''}>${esc(x.name)} (${esc(x.m)})</option>`).join('')}</select></label>
    <label>Coffee (g)<input type="number" step="0.1" name="dose" value="${esc(d.dose)}"></label>
    <label>Water or yield (g)<input type="number" step="0.1" name="water" value="${esc(d.water)}"></label>
-   <label>Grind setting<input name="grind" value="${esc(d.grind)}" placeholder="e.g. Comandante 24 clicks"></label>
+   <label>Grind setting<input name="grind" value="${esc(d.grind)}" placeholder="e.g. Comandante 24 clicks"><span class="small" id="bagGrindHint"></span></label>
    <label>Brew time<input name="time" value="${esc(d.time)}" placeholder="3:20"></label>
    <label>Rating<select name="rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${+d.rating === n ? ' selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></label>
    <label class="full">Tasting notes and tweaks<textarea name="notes" placeholder="Sweet, a little sour at the end. Grind 1 click finer next time."></textarea></label>
+   <label class="full" style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" name="keepGrind" id="keepGrind" style="width:22px;min-height:22px"> Remember this grind for the bag</label>
    <p class="small full" style="margin:0">Saving subtracts the coffee weight from the bag you picked.</p>
    <div class="full"><button class="btn">Save brew</button></div></form>`);
+  const syncGrindUi = () => {
+    const id = $('#lf [name=bean]').value, saved = bagGrind(id);
+    $('#bagGrindHint').textContent = saved ? 'Saved for this bag: ' + saved : (id ? 'No grind saved for this bag yet.' : '');
+    $('#keepGrind').checked = !!id && !saved; $('#keepGrind').disabled = !id;
+  };
+  $('#lf [name=bean]').onchange = () => {
+    const g = $('#lf [name=grind]'), saved = bagGrind($('#lf [name=bean]').value);
+    if (!g.value.trim() || g.value === autoGrind) { autoGrind = saved || p.grind || ''; g.value = autoGrind; }
+    syncGrindUi();
+  };
+  syncGrindUi();
   $('#lf').onsubmit = e => {
-    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const keep = !!f.keepGrind; delete f.keepGrind;
     const br = {...f, date: f.date || today(), id: newId(), dose: +f.dose || 0, water: +f.water || 0, rating: +f.rating || 0};
     S.brews.unshift(br); queue('brews', 'upsert', br);
-    const bean = S.beans.find(b => b.id === br.bean); if (bean) { bean.left = Math.max(0, (+bean.left || 0) - br.dose); queue('beans', 'upsert', bean); }
+    const bean = S.beans.find(b => b.id === br.bean);
+    if (bean) { bean.left = Math.max(0, (+bean.left || 0) - br.dose); if (keep && br.grind.trim()) bean.grindSetting = br.grind.trim(); queue('beans', 'upsert', bean); }
     closeM(); renderData(); location.hash = 'log';
   };
 }

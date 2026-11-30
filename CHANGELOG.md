@@ -4,6 +4,8 @@ All notable changes to Bean & Brew. Newest first. Versions follow [semantic vers
 
 ## [Unreleased]
 ### Added
+- Grinder setting per bag: save it on the bag, see it on the bag card, and have it filled in automatically when logging a brew, with an option to remember a new setting (#3).
+- `beans.grind_setting` column in the database.
 - README with features, install steps for iPhone, Android and desktop, how the app works, and recipe sources.
 - This changelog.
 
