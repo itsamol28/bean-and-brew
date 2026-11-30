@@ -106,7 +106,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;
     </svg>
   </div>
   <nav id="nav">
-    <a href="#recipes">Recipes</a><a href="#origins">Bean profiles</a><a href="#match">Bean matcher</a><a href="#pantry">My beans</a><a href="#log">Brew log</a><a href="#tools">Tools</a>
+    <a href="#recipes">Recipes</a><a href="#origins">Bean profiles</a><a href="#match">Bean matcher</a><a href="#pantry">My beans</a><a href="#log">Brew log</a><a href="#tools">Tools</a><a href="#account" id="navAcct">Sign in</a>
   </nav>
 </div></header>
 
@@ -114,7 +114,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;
   <section id="v-recipes" class="view">
     <div class="bar" id="mchips"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search recipes, people, awards" style="max-width:360px" aria-label="Search recipes">
-      <button class="chip" id="awardOnly" aria-pressed="false">Award winners only</button></div>
+      <button class="chip" id="awardOnly" aria-pressed="false">Award winners only</button><button class="btn" id="addRecipe">Add your own recipe</button></div>
     <div class="grid" id="rgrid"></div>
   </section>
 
@@ -148,6 +148,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;
     <div id="ltable"></div>
   </section>
 
+  <section id="v-account" class="view"><div id="acct"></div></section>
+
   <section id="v-tools" class="view">
     <div class="two">
       <div class="card"><h3>Ratio calculator</h3>
@@ -165,7 +167,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;
     <div class="scroll"><table class="stack" id="grindTable"></table></div>
     <p class="small">Grind ranges are approximate particle sizes; every grinder's clicks differ, so use them as a starting point and adjust by taste.</p>
     <div class="card" style="margin-top:28px"><h3>Backup and restore</h3>
-      <p class="meta" style="margin:0">Your beans and brews are stored only on this device. Export a backup now and then, and save it to iCloud Drive or Files. Use Import to restore it on a new phone, or to move in data from the Claude version.</p>
+      <p class="meta" style="margin:0">Your data lives in your Supabase account. An occasional export to iCloud Drive or Files is still a good extra safety copy. Import adds a backup file (including one from the earlier versions) to your account.</p>
       <div class="bar" style="margin:0"><button class="btn" id="exp">Export backup</button><label class="btn ghost" for="imp" style="display:inline-flex;align-items:center">Import backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>
       <div class="meta" id="bkInfo"></div>
     </div>
@@ -175,8 +177,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;
 
 <div class="over" id="over"><div class="sheet" role="dialog" aria-modal="true"><button class="btn ghost small x" id="closeX">Close</button><div id="mbody"></div></div></div>
 
-<script type="application/json" id="userdata">{"beans":[{"id":"s1","sample":true,"name":"Ethiopia Guji Natural","roaster":"Sample roaster","origin":"Ethiopia","process":"Natural","roast":"Light","roastDate":"2026-11-12","size":250,"left":190,"notes":"Blueberry, strawberry jam, cacao nib","rating":5},{"id":"s2","sample":true,"name":"Brazil Cerrado","roaster":"Sample roaster","origin":"Brazil","process":"Natural","roast":"Medium-dark","roastDate":"2026-11-05","size":340,"left":124,"notes":"Milk chocolate, roasted peanut, low acidity","rating":4}],"brews":[{"id":"b1","sample":true,"date":"2026-11-24","bean":"s1","recipe":"hoffmann-v60","method":"V60","dose":15,"water":250,"grind":"Medium-fine","time":"3:25","rating":5,"notes":"Juicy, very clean. Keep this grind."},{"id":"b2","sample":true,"date":"2026-11-25","bean":"s2","recipe":"classic-espresso","method":"Espresso","dose":18,"water":38,"grind":"Fine","time":"0:29","rating":4,"notes":"A bit heavy. Try 1:2.2."}],"saved":1}</script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -184,7 +186,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
 const today = () => new Date().toLocaleDateString('en-CA');
-const LS = 'bean-brew-v1';
 
 const METHODS = ['V60', 'Espresso', 'AeroPress', 'French press', 'Chemex', 'Moka pot', 'Clever', 'Iced & cold'];
 const G = {
@@ -287,18 +288,148 @@ const MTIP = {
 };
 const bucket = r => /dark/i.test(r || '') ? 2 : /^medium$/i.test(r || '') ? 1 : /light/i.test(r || '') ? 0 : 1;
 
-/* ---------- state ---------- */
-let S; try { S = JSON.parse($('#userdata').textContent); } catch (e) { S = {beans: [], brews: []}; }
-S.beans = S.beans || []; S.brews = S.brews || [];
-let lastBk = null;
-try { const l = JSON.parse(localStorage.getItem(LS)); if (l && l.beans) S = l; } catch (e) {}
-try { lastBk = localStorage.getItem(LS + '-bk'); } catch (e) {}
-S.beans = S.beans || []; S.brews = S.brews || [];
-const setStatus = m => { $('#status').textContent = m || 'Saved on this device. Back it up from Tools now and then.'; };
-function save() {
-  S.saved = Date.now();
-  try { localStorage.setItem(LS, JSON.stringify(S)); setStatus(); } catch (e) { setStatus('Could not save: storage is unavailable. Export a backup to be safe.'); }
+/* ---------- cloud state (Supabase) ---------- */
+const SB_URL = 'https://xrifzdkhcjrpkqdtzkpj.supabase.co';
+const SB_KEY = 'sb_publishable_f8V2kKhNW_ghX64IztKGwg_QubnMI1D'; // publishable key: safe in public code, Row Level Security protects the data
+const sb = (window.supabase && supabase.createClient) ? supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}}) : null;
+const CACHE = 'bean-brew-cloud-cache', OUT = 'bean-brew-outbox-', OLD = 'bean-brew-v1';
+let S = {beans: [], brews: [], recipes: []}, user = null, outbox = [], flushing = false, lastBk = null, pendingEmail = '', authMode = 'signin', recovering = false;
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const newId = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+const allR = () => [...S.recipes, ...R];
+try { lastBk = localStorage.getItem(OLD + '-bk'); } catch (e) {}
+
+/* app field <-> database column */
+const MAP = {
+  beans: [['id','id'],['name','name'],['roaster','roaster'],['origin','origin'],['process','process'],['roast','roast'],['roastDate','roast_date'],['size','size_g'],['left','left_g'],['notes','notes'],['rating','rating']],
+  brews: [['id','id'],['date','brew_date'],['bean','bean_id'],['recipe','recipe_id'],['method','method'],['dose','dose_g'],['water','water_g'],['grind','grind'],['time','brew_time'],['rating','rating'],['notes','notes']],
+  recipes: [['id','id'],['m','method'],['name','name'],['by','author'],['award','award'],['dose','dose_g'],['water','water_g'],['unit','unit'],['temp','temp'],['grind','grind'],['time','brew_time'],['beans','best_beans'],['note','note'],['steps','steps']]
+};
+const toDb = (t, o) => Object.fromEntries(MAP[t].map(([a, b]) => [b, (o[a] === '' || o[a] === undefined) ? null : o[a]]));
+const fromDb = (t, r) => {
+  const o = Object.fromEntries(MAP[t].map(([a, b]) => [a, r[b] == null ? '' : r[b]]));
+  if (t === 'recipes') { o.custom = true; o.unit = o.unit || 'water'; o.steps = Array.isArray(o.steps) ? o.steps : []; o.award = o.award || null; }
+  return o;
+};
+
+function setStatus(m) {
+  const n = outbox.length;
+  const msg = m || (!sb ? 'Cloud sync could not load. Recipes and tools still work; check your connection and reopen the app.'
+    : !user ? 'Not signed in. Recipes and guides work without an account; sign in to sync your beans and brews.'
+    : n ? `${n} change${n > 1 ? 's' : ''} waiting to sync.` : 'All changes synced to your account.');
+  $('#status').textContent = msg; const a = $('#syncLine'); if (a) a.textContent = msg;
 }
+const cacheSave = () => { if (user) lsSet(CACHE, {uid: user.id, S}); };
+
+/* Every change goes into an outbox first, so nothing is lost offline. */
+function queue(table, action, row) {
+  outbox.push({table, action, row}); lsSet(OUT + user.id, outbox); cacheSave(); setStatus(); flush();
+}
+async function flush() {
+  if (flushing || !sb || !user || !navigator.onLine || !outbox.length) { setStatus(); return; }
+  flushing = true; setStatus('Syncing…');
+  try {
+    while (outbox.length) {
+      const o = outbox[0];
+      const res = o.action === 'upsert' ? await sb.from(o.table).upsert(toDb(o.table, o.row)) : await sb.from(o.table).delete().eq('id', o.row.id);
+      if (res.error) {
+        // A database rule rejected this change (a SQLSTATE code such as 23502): skip it so later changes still sync.
+        if (/^[0-9A-Z]{5}$/.test(res.error.code || '')) { outbox.shift(); lsSet(OUT + user.id, outbox); setStatus('One change could not be saved (' + res.error.message + ').'); continue; }
+        throw res.error;
+      }
+      outbox.shift(); lsSet(OUT + user.id, outbox);
+    }
+    flushing = false; setStatus();
+  } catch (e) { flushing = false; setStatus('Not synced yet (' + (e.message || 'offline') + '). It will retry automatically.'); }
+}
+window.addEventListener('online', flush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) { flush().then(loadAll); } });
+
+async function loadAll() {
+  if (!sb || !user || !navigator.onLine) return;
+  await flush(); if (outbox.length) return;
+  const [b, w, r] = await Promise.all([
+    sb.from('beans').select('*').order('created_at', {ascending: false}),
+    sb.from('brews').select('*').order('brew_date', {ascending: false}).order('created_at', {ascending: false}),
+    sb.from('recipes').select('*').order('created_at', {ascending: true})
+  ]);
+  const err = b.error || w.error || r.error;
+  if (err) { setStatus('Could not load from the cloud (' + err.message + '). Showing your last saved copy.'); return; }
+  S = {beans: b.data.map(x => fromDb('beans', x)), brews: w.data.map(x => fromDb('brews', x)), recipes: r.data.map(x => fromDb('recipes', x))};
+  cacheSave(); renderAll(); setStatus();
+}
+function onUser(u) {
+  const changed = (u && u.id) !== (user && user.id);
+  user = u;
+  if (changed) {
+    if (user) { const c = lsGet(CACHE, null); S = (c && c.uid === user.id) ? c.S : {beans: [], brews: [], recipes: []}; outbox = lsGet(OUT + user.id, []); setTimeout(loadAll, 0); }
+    else { S = {beans: [], brews: [], recipes: []}; outbox = []; }
+    renderAll();
+  }
+  renderAccount(); setStatus();
+}
+if (sb) sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; setTimeout(() => { location.hash = 'account'; }, 0); } onUser(session ? session.user : null); if (ev === 'PASSWORD_RECOVERY') renderAccount(); });
+
+/* ---------- account ---------- */
+function renderAccount() {
+  $('#navAcct').textContent = user ? 'Account' : 'Sign in';
+  const old = lsGet(OLD, null);
+  const oldN = old && !lsGet(OLD + '-moved-' + (user && user.id), false) ? {b: (old.beans || []).filter(x => !x.sample).length, w: (old.brews || []).filter(x => !x.sample).length} : {b: 0, w: 0};
+  if (!sb) { $('#acct').innerHTML = '<div class="empty">Cloud sync could not load. Check your internet connection and reopen the app.</div>'; return; }
+  if (recovering) {
+    $('#acct').innerHTML = `<div class="card" style="max-width:520px"><h3>Choose a new password</h3>
+      <form id="pf" class="form" style="grid-template-columns:minmax(0,1fr)"><label>New password<input id="np" type="password" minlength="8" required autocomplete="new-password"></label><div><button class="btn">Save password</button></div></form><div class="meta" id="authMsg"></div></div>`;
+    $('#pf').onsubmit = async e => { e.preventDefault(); const {error} = await sb.auth.updateUser({password: $('#np').value});
+      if (error) { $('#authMsg').textContent = 'Could not save: ' + error.message; return; } recovering = false; renderAccount(); setStatus('Password updated. Use it to sign in from the app on your other devices.'); };
+    return;
+  }
+  if (!user) {
+    const up = authMode === 'signup';
+    $('#acct').innerHTML = `<div class="card" style="max-width:520px"><h3>${up ? 'Create your account' : 'Sign in to sync'}</h3>
+      <p class="meta" style="margin:0">Your beans, brews and recipes are saved to your account and follow you to every device.</p>
+      <form id="sf" class="form" style="grid-template-columns:minmax(0,1fr)">
+        <label>Email<input id="em" type="email" required autocomplete="email" value="${esc(pendingEmail)}"></label>
+        <label>Password${up ? ' (at least 8 characters)' : ''}<input id="pw" type="password" required minlength="${up ? 8 : 1}" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+        <div><button class="btn">${up ? 'Create account' : 'Sign in'}</button></div></form>
+      <div class="bar" style="margin:0"><button class="btn ghost small" id="swap">${up ? 'I already have an account' : 'Create an account'}</button>${up ? '' : '<button class="btn ghost small" id="forgot">Forgot password</button>'}</div>
+      <div class="meta" id="authMsg"></div></div>`;
+    $('#swap').onclick = () => { pendingEmail = $('#em').value.trim(); authMode = up ? 'signin' : 'signup'; renderAccount(); };
+    const fg = $('#forgot'); if (fg) fg.onclick = async () => {
+      pendingEmail = $('#em').value.trim(); if (!pendingEmail) { $('#authMsg').textContent = 'Type your email first.'; return; }
+      const {error} = await sb.auth.resetPasswordForEmail(pendingEmail, {redirectTo: location.origin + location.pathname + '#account'});
+      $('#authMsg').textContent = error ? 'Could not send: ' + error.message : 'Check your email for a reset link. It opens in your browser, where you can choose a new password.';
+    };
+    $('#sf').onsubmit = async e => {
+      e.preventDefault(); pendingEmail = $('#em').value.trim(); const password = $('#pw').value; $('#authMsg').textContent = up ? 'Creating your account…' : 'Signing in…';
+      if (up) {
+        const {data, error} = await sb.auth.signUp({email: pendingEmail, password, options: {emailRedirectTo: location.origin + location.pathname + '#account'}});
+        if (error) { $('#authMsg').textContent = 'Could not create the account: ' + error.message; return; }
+        if (!data.session) { authMode = 'signin'; renderAccount(); $('#authMsg').textContent = 'Account created. Tap the confirmation link we just emailed you (it may open in Safari), then sign in here with your password.'; }
+      } else {
+        const {error} = await sb.auth.signInWithPassword({email: pendingEmail, password});
+        $('#authMsg').textContent = error ? (/confirm/i.test(error.message) ? 'Please confirm your email first: tap the link we emailed you, then sign in again.' : 'Could not sign in: ' + error.message) : '';
+      }
+    };
+    return;
+  }
+  $('#acct').innerHTML = `<div class="card" style="max-width:560px"><h3>Your account</h3>
+    <div>Signed in as <b>${esc(user.email)}</b></div><div class="meta" id="syncLine"></div>
+    ${oldN.b + oldN.w ? `<div class="card" style="background:var(--bg)"><b>Found ${oldN.b} bag${oldN.b === 1 ? '' : 's'} and ${oldN.w} brew${oldN.w === 1 ? '' : 's'} saved on this device</b><div class="meta">From the earlier offline version. Move them into your account?</div><div class="bar" style="margin:0"><button class="btn small" id="mv">Move to my account</button></div></div>` : ''}
+    <div class="bar" style="margin:0"><button class="btn ghost" id="syncNow">Sync now</button><button class="btn ghost" id="out">Sign out</button></div></div>`;
+  $('#syncNow').onclick = () => flush().then(loadAll);
+  $('#out').onclick = async () => { if (outbox.length) setStatus('Waiting for changes to sync before signing out…'); await flush(); if (outbox.length) { setStatus('Some changes have not synced yet. Connect to the internet, then sign out.'); return; } await sb.auth.signOut(); };
+  const mv = $('#mv'); if (mv) mv.onclick = () => { importData(old); lsSet(OLD + '-moved-' + user.id, true); renderAccount(); };
+}
+/* Adds beans and brews from a backup or the offline version into the account, with fresh ids. */
+function importData(d) {
+  const map = {};
+  (d.beans || []).filter(b => !b.sample).forEach(b => { const nb = {...b, id: newId()}; map[b.id] = nb.id; S.beans.unshift(nb); queue('beans', 'upsert', nb); });
+  (d.brews || []).filter(b => !b.sample).forEach(b => { const nb = {...b, id: newId(), bean: map[b.bean] || null}; S.brews.unshift(nb); queue('brews', 'upsert', nb); });
+  (d.recipes || []).forEach(r => { const nr = {...r, id: newId()}; S.recipes.push(nr); queue('recipes', 'upsert', nr); });
+  renderAll(); setStatus('Imported. Syncing to your account…');
+}
+
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 function bkInfo() {
@@ -312,20 +443,53 @@ $('#exp').onclick = async () => {
   try {
     if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-    lastBk = String(Date.now()); try { localStorage.setItem(LS + '-bk', lastBk); } catch (e) {} bkInfo();
+    lastBk = String(Date.now()); try { localStorage.setItem(OLD + '-bk', lastBk); } catch (e) {} bkInfo();
   } catch (e) { if (e.name !== 'AbortError') setStatus('Export failed. Please try again.'); }
 };
 $('#imp').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!user) { setStatus('Sign in first, then import your backup.'); location.hash = 'account'; return; }
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.beans) || !Array.isArray(d.brews)) throw 0;
-    openM(`<h2>Restore this backup?</h2><p>${d.beans.length} bags and ${d.brews.length} brews. This replaces everything on this device.</p><div class="bar"><button class="btn" id="yes">Restore</button><button class="btn ghost" id="no">Cancel</button></div>`);
+    openM(`<h2>Import this backup?</h2><p>${d.beans.length} bags, ${d.brews.length} brews${d.recipes ? ' and ' + d.recipes.length + ' recipes' : ''} will be added to your account.</p><div class="bar"><button class="btn" id="yes">Import</button><button class="btn ghost" id="no">Cancel</button></div>`);
     $('#no').onclick = closeM;
-    $('#yes').onclick = () => { S = d; save(); closeM(); renderData(); setStatus('Backup restored.'); };
+    $('#yes').onclick = () => { closeM(); importData(d); };
   } catch (err) { setStatus('That file is not a Bean & Brew backup.'); }
-  e.target.value = '';
 };
+const signInCard = what => `<div class="empty" style="grid-column:1/-1">Sign in to keep your ${what} in the cloud, synced across your devices. <a href="#account">Sign in</a></div>`;
+
+/* ---------- custom recipes ---------- */
+const parseSteps = txt => { let last = 0; return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+  const p = l.split('|').map(s => s.trim()); let t = last, to = null, x = l;
+  if (p.length >= 2) { const m = p[0].match(/^(\d+):(\d{1,2})$/); if (m) t = +m[1] * 60 + +m[2]; if (p.length >= 3) { to = p[1] === '' ? null : parseFloat(p[1]); x = p.slice(2).join(' | '); } else x = p[1]; if (Number.isNaN(to)) to = null; }
+  last = t; return {t, to, x};
+}); };
+const stepsText = st => (st || []).map(s => `${fmt(s.t)} | ${s.to == null ? '' : s.to} | ${s.x}`).join('\n');
+function recipeForm(r) {
+  if (!user) { location.hash = 'account'; setStatus('Sign in to save your own recipes.'); return; }
+  r = r || {m: 'V60', name: '', by: '', dose: 15, water: 250, unit: 'water', temp: '', grind: '', time: '', beans: '', note: '', steps: [{t: 0, to: 30, x: 'Bloom'}, {t: 45, to: 250, x: 'Pour to full weight'}]};
+  openM(`<h2>${r.id ? 'Edit recipe' : 'Add your own recipe'}</h2><form id="rf" class="form" style="margin-top:16px">
+   <label class="full">Recipe name<input name="name" required value="${esc(r.name)}" placeholder="e.g. My Sunday V60"></label>
+   <label>Brewer<select name="m">${opts(METHODS, r.m)}</select></label>
+   <label>Credit<input name="by" value="${esc(r.by)}" placeholder="Me, or who it's from"></label>
+   <label>Coffee (g)<input type="number" step="0.1" min="0.1" name="dose" required value="${esc(r.dose)}"></label>
+   <label>Water or yield (g)<input type="number" step="0.1" min="0.1" name="water" required value="${esc(r.water)}"></label>
+   <label>Measures<select name="unit"><option value="water"${r.unit === 'yield' ? '' : ' selected'}>Brew water</option><option value="yield"${r.unit === 'yield' ? ' selected' : ''}>Yield in cup (espresso)</option></select></label>
+   <label>Water temp<input name="temp" value="${esc(r.temp)}" placeholder="94°C"></label>
+   <label>Grind<input name="grind" value="${esc(r.grind)}" placeholder="Medium-fine, 24 clicks"></label>
+   <label>Total time<input name="time" value="${esc(r.time)}" placeholder="3:30"></label>
+   <label class="full">Best with<input name="beans" value="${esc(r.beans)}" placeholder="Washed Ethiopia, light roast"></label>
+   <label class="full">Steps, one per line: time | pour to grams (optional) | what to do<textarea name="steps" style="min-height:140px;font-family:ui-monospace,monospace">${esc(stepsText(r.steps))}</textarea></label>
+   <label class="full">Notes<textarea name="note">${esc(r.note)}</textarea></label>
+   <div class="full"><button class="btn">Save recipe</button></div></form>`);
+  $('#rf').onsubmit = e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const nr = {...r, ...f, id: r.id || newId(), custom: true, award: null, dose: +f.dose, water: +f.water, steps: parseSteps(f.steps)};
+    const i = S.recipes.findIndex(x => x.id === nr.id); if (i >= 0) S.recipes[i] = nr; else S.recipes.push(nr);
+    queue('recipes', 'upsert', nr); closeM(); renderRecipes(); renderMatch(); openRecipe(nr.id);
+  };
+}
 /* ---------- modal ---------- */
 let tick = null;
 const openM = html => { $('#mbody').innerHTML = html; $('#over').classList.add('on'); $('#closeX').focus(); };
@@ -342,18 +506,19 @@ $('#q').oninput = e => { q = e.target.value.toLowerCase(); renderRecipes(); };
 $('#awardOnly').onclick = e => { awardOnly = !awardOnly; e.target.setAttribute('aria-pressed', awardOnly); renderRecipes(); };
 const ratio = r => (r.water / r.dose).toFixed(1).replace(/\.0$/, '');
 function renderRecipes() {
-  const list = R.filter(r => (mf === 'All' || r.m === mf) && (!awardOnly || r.award) && (!q || (r.name + r.by + (r.award || '') + r.m + r.beans).toLowerCase().includes(q)));
-  $('#rgrid').innerHTML = list.length ? list.map(r => `<button class="card" data-r="${r.id}">
+  const list = allR().filter(r => (mf === 'All' || r.m === mf) && (!awardOnly || r.award) && (!q || (r.name + r.by + (r.award || '') + r.m + r.beans).toLowerCase().includes(q)));
+  $('#rgrid').innerHTML = list.length ? list.map(r => `<button class="card" data-r="${esc(r.id)}">
     <div style="display:flex;justify-content:space-between;align-items:center">${glyph(r.m)}<span class="meta">${esc(r.m)}</span></div>
     <h3>${esc(r.name)}</h3><div class="meta">${esc(r.by)}</div>
-    ${r.award ? `<div><span class="badge">${esc(r.award)}</span></div>` : ''}
-    <div class="stats"><span>${r.dose} g in</span><span>${r.water} g ${r.unit === 'yield' ? 'out' : 'water'}</span><span>1:${ratio(r)}</span><span>${esc(r.temp.split(' ')[0])}</span><span>${esc(r.time)}</span></div>
-    <div class="meta">Best with: ${esc(r.beans)}</div></button>`).join('') : '<div class="empty">No recipes match. Try another brewer or clear the search.</div>';
+    ${r.award ? `<div><span class="badge">${esc(r.award)}</span></div>` : ''}${r.custom ? '<div><span class="badge" style="background:var(--leaf);color:#fff">My recipe</span></div>' : ''}
+    <div class="stats"><span>${r.dose} g in</span><span>${r.water} g ${r.unit === 'yield' ? 'out' : 'water'}</span><span>1:${ratio(r)}</span><span>${esc(String(r.temp || '').split(' ')[0])}</span><span>${esc(r.time)}</span></div>
+    ${r.beans ? `<div class="meta">Best with: ${esc(r.beans)}</div>` : ''}</button>`).join('') : '<div class="empty">No recipes match. Try another brewer or clear the search.</div>';
 }
+$('#addRecipe').onclick = () => recipeForm();
 $('#rgrid').onclick = e => { const b = e.target.closest('[data-r]'); if (b) openRecipe(b.dataset.r); };
 
 function openRecipe(id) {
-  const r = R.find(x => x.id === id); if (!r) return;
+  const r = allR().find(x => x.id === id); if (!r) return;
   let k = 1, el = 0, run = false, t0 = 0;
   const unitW = r.unit === 'yield' ? 'out' : 'water';
   openM(`<div style="display:flex;gap:12px;align-items:center">${glyph(r.m)}<span class="meta">${esc(r.m)} · ${esc(r.by)}</span></div>
@@ -369,8 +534,8 @@ function openRecipe(id) {
      <div class="meta" id="tNext" style="flex-basis:100%"></div>
    </div>
    <ol class="steps" id="stp"></ol>
-   <p><b>Best beans:</b> ${esc(r.beans)}</p><p class="meta">${esc(r.note)}</p>
-   <button class="btn" id="rLog">Log this brew</button>`);
+   ${r.beans ? `<p><b>Best beans:</b> ${esc(r.beans)}</p>` : ''}<p class="meta">${esc(r.note)}</p>
+   <div class="bar"><button class="btn" id="rLog">Log this brew</button>${r.custom ? '<button class="btn ghost" id="rEdit">Edit</button><button class="btn ghost" id="rDel">Delete</button>' : ''}</div>`);
   const drawSteps = () => {
     $('#stp').innerHTML = r.steps.map((s, i) => {
       const nxt = r.steps[i + 1]; const now = el >= s.t && (!nxt || el < nxt.t) && (run || el > 0); const done = nxt && el >= nxt.t;
@@ -387,6 +552,11 @@ function openRecipe(id) {
     tick = setInterval(() => { el = (Date.now() - t0) / 1000; $('#clk').textContent = fmt(Math.floor(el)); drawSteps(); }, 250);
   };
   $('#tReset').onclick = () => { run = false; clearInterval(tick); el = 0; $('#clk').textContent = '0:00'; $('#tGo').textContent = 'Start brew timer'; drawSteps(); };
+  if (r.custom) {
+    $('#rEdit').onclick = () => { closeM(); recipeForm(r); };
+    $('#rDel').onclick = () => { openM(`<h2>Delete “${esc(r.name)}”?</h2><p>You can't undo this.</p><div class="bar"><button class="btn" id="yes">Delete</button><button class="btn ghost" id="no">Keep it</button></div>`);
+      $('#no').onclick = closeM; $('#yes').onclick = () => { S.recipes = S.recipes.filter(x => x.id !== r.id); queue('recipes', 'delete', {id: r.id}); closeM(); renderRecipes(); renderMatch(); }; };
+  }
   $('#rLog').onclick = () => { const d = parseFloat($('#rDose').value) || r.dose; closeM(); brewForm({recipe: r.id, method: r.m, dose: d, water: Math.round(r.water * (d / r.dose)), grind: r.grind, time: el > 0 ? fmt(Math.floor(el)) : ''}); };
 }
 
@@ -414,11 +584,11 @@ function renderMatch() {
   const f = FIT[mm], best = ['Light', 'Medium', 'Dark'].filter((_, i) => f[i] === 3).join(' or ');
   const os = ORIGINS.filter(o => o.methods.includes(mm)).sort((a, b) => o2(b) - o2(a));
   function o2(o) { return f[bucket(o.roast)] * 2 - o.methods.indexOf(mm) * 0.1; }
-  const recs = R.filter(r => r.m === mm);
+  const recs = allR().filter(r => r.m === mm);
   $('#matchout').innerHTML = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${glyph(mm)}<h3>${esc(mm)}</h3></div>
     <div><b>Ideal roast:</b> ${esc(best)}</div><div>${esc(MTIP[mm])}</div>
     <div><b>Origins that work well</b></div><div class="notes">${os.map(o => `<span>${esc(o.n)}</span>`).join('')}</div>
-    <div><b>Recipes</b></div><div class="bar" style="margin:0">${recs.map(r => `<button class="chip" data-r="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>`;
+    <div><b>Recipes</b></div><div class="bar" style="margin:0">${recs.map(r => `<button class="chip" data-r="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div></div>`;
   const mine = S.beans.filter(b => b.left > 0).map(b => ({b, s: f[bucket(b.roast)]})).sort((a, b) => b.s - a.s);
   $('#matchpantry').innerHTML = `<h3 style="margin-bottom:10px">From your pantry</h3>` + (mine.length ? mine.map(({b, s}) => `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(b.name)}</b><span class="pill p${s}">${FITTXT[s]}</span></div><div class="meta">${esc(b.roast)} · ${esc(b.process)} · ${Math.round(b.left)} g left</div></div>`).join('') : '<div class="empty">Add bags under My beans to see which ones suit this brewer.</div>');
 }
@@ -434,6 +604,7 @@ function restState(b) {
   if (d <= mx + 20) return ['r2', `Past peak · ${d} d`]; return ['r3', `Stale · ${d} d`];
 }
 function renderPantry() {
+  if (!user) { $('#pkpis').innerHTML = ''; $('#bgrid').innerHTML = signInCard('beans'); return; }
   const act = S.beans.filter(b => b.left > 0);
   $('#pkpis').innerHTML = `<div class="kpi"><b>${act.length}</b>open bags</div><div class="kpi"><b>${Math.round(act.reduce((a, b) => a + (+b.left || 0), 0))} g</b>on hand</div><div class="kpi"><b>${act.filter(b => restState(b)[0] === 'r1').length}</b>at their peak</div>`;
   $('#bgrid').innerHTML = (S.beans.some(b => b.sample) ? '<p class="small" style="grid-column:1/-1;margin:0">The two bags below are sample entries. Edit or delete them whenever you like.</p>' : '') +
@@ -450,7 +621,7 @@ $('#bgrid').onclick = e => {
   if (t.dataset.brew) brewForm({bean: t.dataset.brew});
   if (t.dataset.del) confirmDel('bean', t.dataset.del);
 };
-$('#addBean').onclick = () => beanForm();
+$('#addBean').onclick = () => user ? beanForm() : (location.hash = 'account');
 const opts = (arr, v) => arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
 function beanForm(b) {
   b = b || {name: '', roaster: '', origin: '', process: 'Washed', roast: 'Light', roastDate: today(), size: 250, left: 250, notes: '', rating: 0};
@@ -470,8 +641,9 @@ function beanForm(b) {
   $('#bf').onsubmit = e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     const nb = {...b, ...f, size: +f.size || 0, left: +f.left || 0, rating: +f.rating || 0, sample: false};
-    if (b.id) S.beans[S.beans.findIndex(x => x.id === b.id)] = nb; else S.beans.unshift({...nb, id: uid()});
-    save(); closeM(); renderData();
+    if (!nb.id) nb.id = newId();
+    const i = S.beans.findIndex(x => x.id === nb.id); if (i >= 0) S.beans[i] = nb; else S.beans.unshift(nb);
+    queue('beans', 'upsert', nb); closeM(); renderData();
   };
 }
 function confirmDel(kind, id) {
@@ -479,19 +651,19 @@ function confirmDel(kind, id) {
   openM(`<h2>Delete this ${kind === 'bean' ? 'bag' : 'brew'}?</h2><p>${esc(kind === 'bean' ? item.name : item.date + ' · ' + item.method)}. You can't undo this.</p>
    <div class="bar"><button class="btn" id="yes">Delete</button><button class="btn ghost" id="no">Keep it</button></div>`);
   $('#no').onclick = closeM;
-  $('#yes').onclick = () => { if (kind === 'bean') S.beans = S.beans.filter(b => b.id !== id); else S.brews = S.brews.filter(b => b.id !== id); save(); closeM(); renderData(); };
+  $('#yes').onclick = () => { if (kind === 'bean') { S.beans = S.beans.filter(b => b.id !== id); S.brews.forEach(b => { if (b.bean === id) b.bean = ''; }); queue('beans', 'delete', {id}); } else { S.brews = S.brews.filter(b => b.id !== id); queue('brews', 'delete', {id}); } closeM(); renderData(); };
 }
 
 /* ---------- brew log ---------- */
-$('#addBrew').onclick = () => brewForm({});
+$('#addBrew').onclick = () => user ? brewForm({}) : (location.hash = 'account');
 function brewForm(p) {
-  const r = R.find(x => x.id === p.recipe);
+  const r = allR().find(x => x.id === p.recipe);
   const d = {date: today(), bean: p.bean || (S.beans.find(b => b.left > 0) || {}).id || '', recipe: p.recipe || '', method: p.method || (r ? r.m : 'V60'), dose: p.dose || 15, water: p.water || 250, grind: p.grind || '', time: p.time || '', rating: 4, notes: '', ...p};
   openM(`<h2>Log a brew</h2><form id="lf" class="form" style="margin-top:16px">
    <label>Date<input type="date" name="date" value="${esc(d.date)}"></label>
    <label>Bean<select name="bean"><option value="">Other or not listed</option>${S.beans.map(b => `<option value="${esc(b.id)}"${b.id === d.bean ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
    <label>Brewer<select name="method">${opts(METHODS, d.method)}</select></label>
-   <label>Recipe<select name="recipe"><option value="">Own recipe</option>${R.map(x => `<option value="${x.id}"${x.id === d.recipe ? ' selected' : ''}>${esc(x.name)} (${esc(x.m)})</option>`).join('')}</select></label>
+   <label>Recipe<select name="recipe"><option value="">Own recipe</option>${allR().map(x => `<option value="${esc(x.id)}"${x.id === d.recipe ? ' selected' : ''}>${esc(x.name)} (${esc(x.m)})</option>`).join('')}</select></label>
    <label>Coffee (g)<input type="number" step="0.1" name="dose" value="${esc(d.dose)}"></label>
    <label>Water or yield (g)<input type="number" step="0.1" name="water" value="${esc(d.water)}"></label>
    <label>Grind setting<input name="grind" value="${esc(d.grind)}" placeholder="e.g. Comandante 24 clicks"></label>
@@ -502,19 +674,21 @@ function brewForm(p) {
    <div class="full"><button class="btn">Save brew</button></div></form>`);
   $('#lf').onsubmit = e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-    const br = {...f, id: uid(), dose: +f.dose || 0, water: +f.water || 0, rating: +f.rating || 0};
-    S.brews.unshift(br); const bean = S.beans.find(b => b.id === br.bean); if (bean) bean.left = Math.max(0, (+bean.left || 0) - br.dose);
-    save(); closeM(); renderData(); location.hash = 'log';
+    const br = {...f, date: f.date || today(), id: newId(), dose: +f.dose || 0, water: +f.water || 0, rating: +f.rating || 0};
+    S.brews.unshift(br); queue('brews', 'upsert', br);
+    const bean = S.beans.find(b => b.id === br.bean); if (bean) { bean.left = Math.max(0, (+bean.left || 0) - br.dose); queue('beans', 'upsert', bean); }
+    closeM(); renderData(); location.hash = 'log';
   };
 }
 function renderLog() {
+  if (!user) { $('#lkpis').innerHTML = ''; $('#ltable').innerHTML = signInCard('brew log'); return; }
   const B = S.brews, mon = today().slice(0, 7);
   const cnt = {}; B.forEach(b => cnt[b.method] = (cnt[b.method] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
   const avg = B.length ? (B.reduce((a, b) => a + (+b.rating || 0), 0) / B.length).toFixed(1) : '–';
   $('#lkpis').innerHTML = `<div class="kpi"><b>${B.filter(b => (b.date || '').startsWith(mon)).length}</b>brews this month</div><div class="kpi"><b>${Math.round(B.reduce((a, b) => a + (+b.dose || 0), 0))} g</b>coffee brewed</div><div class="kpi"><b>${avg}</b>average rating</div><div class="kpi"><b>${top ? esc(top[0]) : '–'}</b>most-used brewer</div>`;
   const nm = id => (S.beans.find(b => b.id === id) || {}).name || '—';
-  const rn = id => (R.find(r => r.id === id) || {}).name || 'Own recipe';
+  const rn = id => (allR().find(r => r.id === id) || {}).name || 'Own recipe';
   $('#ltable').innerHTML = B.length ? `${B.some(b => b.sample) ? '<p class="small">The first entries are samples. Delete them whenever you like.</p>' : ''}<table class="stack"><thead><tr><th>Date</th><th>Bean</th><th>Brewer and recipe</th><th>Dose → out</th><th>Ratio</th><th>Grind / time</th><th>Rating</th><th>Notes</th><th></th></tr></thead><tbody>` +
     B.map(b => `<tr><td style="white-space:nowrap">${esc(b.date)}</td><td>${esc(nm(b.bean))}</td><td>${esc(b.method)}<div class="small">${esc(rn(b.recipe))}</div></td><td class="num">${esc(b.dose)} → ${esc(b.water)} g</td><td class="num">1:${b.dose ? (b.water / b.dose).toFixed(1) : '–'}</td><td>${esc(b.grind)}<div class="small">${esc(b.time)}</div></td><td style="white-space:nowrap">${'★'.repeat(+b.rating || 0)}</td><td>${esc(b.notes)}</td><td><button class="btn ghost small" data-delbrew="${esc(b.id)}">Delete</button></td></tr>`).join('') + '</tbody></table>'
     : '<div class="empty">No brews logged yet. Open any recipe and tap “Log this brew”.</div>';
@@ -549,15 +723,16 @@ $('#grindTable').innerHTML = '<thead><tr><th>Brewer</th><th>Grind</th><th>Approx
 ].map(r => '<tr>' + r.map((c, i) => `<td${i ? '' : ' style="font-weight:600"'}>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
 
 /* ---------- routing ---------- */
-const VIEWS = ['recipes', 'origins', 'match', 'pantry', 'log', 'tools'];
+const VIEWS = ['recipes', 'origins', 'match', 'pantry', 'log', 'tools', 'account'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'recipes';
   VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
   [...$('#nav').children].forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 function renderData() { renderPantry(); renderLog(); renderMatch(); }
+function renderAll() { renderRecipes(); renderData(); }
 window.addEventListener('hashchange', route);
-renderRecipes(); renderOrigins(); renderData(); route(); setStatus(); bkInfo();
+renderRecipes(); renderOrigins(); renderData(); route(); renderAccount(); setStatus(); bkInfo();
 }
 </script>
 </body></html>
